@@ -16,17 +16,23 @@ const canvasSize = 96;
 /** How far the pointer goes before a press becomes a drag. */
 const slop = 3;
 
-/** The diameter of the button beside the smiley that puts it back into its corner, and the gap between them. */
-const resetSize = 28;
-const resetGap = 6;
+/**
+ * The diameter of the button that puts the smiley back into its corner, a badge at its bottom right, and how far its
+ * center is right of and below the smiley's.
+ */
+const resetSize = 24;
+const resetOffset = 22;
+
+/** How far the badge reaches beyond the smiley's right and bottom edges. */
+const resetOverhang = resetOffset + resetSize / 2 - size / 2;
 
 const accent = '#FFC93C';
 const onAccent = '#141414';
 
 /**
  * The smiley, always over the app: it pulses and twinkles, the tester drags it anywhere in the window, and a click,
- * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a button
- * beside it puts it back.
+ * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a badge
+ * at its bottom right, which moves with it, puts it back.
  */
 export class Smiley {
 	private readonly element: HTMLElement;
@@ -69,7 +75,8 @@ export class Smiley {
 		this.resetButton.type = 'button';
 		this.resetButton.className = 'reset';
 		this.resetButton.append(cornerIcon());
-		this.element.append(this.label, this.resetButton, this.button);
+		// The badge over the smiley.
+		this.element.append(this.label, this.button, this.resetButton);
 		root.append(this.element);
 		this.setTexts(texts);
 
@@ -136,8 +143,8 @@ export class Smiley {
 	}
 
 	/**
-	 * Puts the smiley where it is in the window and, toward the middle of the window, the button that puts it back
-	 * beside it, away from its corner, and its label beyond.
+	 * Puts the smiley where it is in the window, away from its corner the badge that puts it back at its bottom right,
+	 * and its label toward the middle of the window.
 	 */
 	private readonly place = (): void => {
 		const { left, top } = this.topLeft();
@@ -146,11 +153,9 @@ export class Smiley {
 		this.button.style.left = `${left}px`;
 		this.button.style.top = `${top}px`;
 		this.resetButton.hidden = !away;
-		this.resetButton.style.top = `${top + (size - resetSize) / 2}px`;
-		this.resetButton.style.left = onRight
-			? `${left - resetGap - resetSize}px`
-			: `${left + size + resetGap}px`;
-		const gap = 10 + (away ? resetGap + resetSize : 0);
+		this.resetButton.style.left = `${left + size / 2 + resetOffset - resetSize / 2}px`;
+		this.resetButton.style.top = `${top + size / 2 + resetOffset - resetSize / 2}px`;
+		const gap = 10 + (away && !onRight ? resetOverhang : 0);
 		this.label.style.top = `${top + size / 2}px`;
 		this.label.style.left = onRight ? '' : `${left + size + gap}px`;
 		this.label.style.right = onRight ? `${window.innerWidth - left + gap}px` : '';
@@ -162,7 +167,6 @@ export class Smiley {
 		const lifted = this.hovered || this.focused;
 		this.button.dataset.state = this.dragging ? 'dragging' : lifted ? 'lifted' : '';
 		this.label.classList.toggle('shown', lifted && !this.dragging);
-		this.resetButton.classList.toggle('dragging', this.dragging);
 	}
 
 	/** Puts the smiley back into its corner, gliding there, and forgets where it was. */

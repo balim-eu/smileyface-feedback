@@ -29,7 +29,7 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
     public var open: String
     /// The close button of the dialog, for VoiceOver.
     public var close: String
-    /// The button beside the smiley that puts it back into the bottom right corner.
+    /// The badge at the bottom right of the smiley that puts it back into its corner.
     public var reset: String
     /// The title of the intro beside the smiley.
     public var smileyTitle: String
@@ -59,7 +59,7 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         smileyTitle: String = "Feedback, one click away",
         smileyBody: String =
             "Click the smiley in any window to tell us what should be different: draw on a screenshot, then write or "
-            + "say it. Drag it anywhere; the arrow beside it puts it back.",
+            + "say it. Drag it anywhere; the arrow at its bottom right puts it back.",
         dontShowAgain: String = "Don't show again",
         gotIt: String = "Got it"
     ) {

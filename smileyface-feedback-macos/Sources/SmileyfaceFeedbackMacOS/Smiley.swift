@@ -30,6 +30,22 @@ struct SmileyPlace: Equatable {
         return CGPoint(x: room.minX + at.x * room.width, y: room.minY + at.y * room.height)
     }
 
+    /// The diameter of the button that puts the smiley back, a badge at its
+    /// bottom right, and how far its center is right of and below the
+    /// smiley's.
+    static let resetSize: CGFloat = 24
+    static let resetOffset: CGFloat = 22
+
+    /// How far the badge reaches beyond the smiley's right and bottom edges.
+    static let resetOverhang = resetOffset + resetSize / 2 - diameter / 2
+
+    /// The center of the badge that puts it back, at its bottom right on
+    /// either side of the window.
+    func resetCenter(in size: CGSize) -> CGPoint {
+        let center = center(in: size)
+        return CGPoint(x: center.x + Self.resetOffset, y: center.y + Self.resetOffset)
+    }
+
     /// The place with its center as near to [center] as the window lets it.
     static func near(_ center: CGPoint, in size: CGSize) -> SmileyPlace {
         let room = room(in: size)
@@ -44,12 +60,9 @@ struct SmileyPlace: Equatable {
 
 /// The smiley over the window: it pulses and twinkles, the tester drags it
 /// anywhere in the window, and a click opens the feedback. Where the tester
-/// puts it stays for the next time; away from its corner, a button beside it
-/// puts it back.
+/// puts it stays for the next time; away from its corner, a badge at its
+/// bottom right, which moves with it, puts it back.
 struct SmileyLayer: View {
-    static let resetSize: CGFloat = 28
-    static let resetGap: CGFloat = 6
-
     @Binding var place: SmileyPlace
     let size: CGSize
     let palette: Palette
@@ -65,16 +78,13 @@ struct SmileyLayer: View {
         let center = place.center(in: size)
         let onRight = center.x > size.width / 2
         ZStack {
-            if place.away && !dragging {
+            face(center: center, onRight: onRight)
+            // Over the smiley, moving with it.
+            if place.away {
                 ResetButton(label: texts.reset, palette: palette, action: reset)
-                    .position(
-                        x: center.x
-                            + (onRight ? -1 : 1) * (SmileyPlace.diameter / 2 + Self.resetGap + Self.resetSize / 2),
-                        y: center.y
-                    )
+                    .position(place.resetCenter(in: size))
                     .transition(.opacity)
             }
-            face(center: center, onRight: onRight)
         }
     }
 
@@ -86,7 +96,7 @@ struct SmileyLayer: View {
 
     private func face(center: CGPoint, onRight: Bool) -> some View {
         let lifted = hovered || dragging
-        let labelGap = 10 + (place.away ? Self.resetGap + Self.resetSize : 0)
+        let labelGap = 10 + (place.away && !onRight ? SmileyPlace.resetOverhang : 0)
 
         return SmileyFace(palette: palette, lifted: lifted, animated: !reduceMotion)
             .scaleEffect(dragging ? 1.12 : hovered ? 1.06 : 1)

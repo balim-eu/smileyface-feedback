@@ -38,6 +38,15 @@ const dialog = () => root().querySelector<HTMLDialogElement>('dialog');
 const textarea = () => find<HTMLTextAreaElement>('textarea');
 const sendButton = () => find<HTMLButtonElement>('.send');
 
+/** The button that puts the smiley back, a badge at its bottom right: its center 22 right of and below the smiley's. */
+function expectResetAtBottomRight(): void {
+	const face = smiley().getBoundingClientRect();
+	const reset = find('.reset').getBoundingClientRect();
+	expect(reset.width).toBe(24);
+	expect(reset.left + reset.width / 2 - (face.left + face.width / 2)).toBeCloseTo(22, 0);
+	expect(reset.top + reset.height / 2 - (face.top + face.height / 2)).toBeCloseTo(22, 0);
+}
+
 async function open(): Promise<void> {
 	await userEvent.click(page.elementLocator(smiley()));
 	await expect.poll(() => dialog()?.open ?? false, { timeout: 5000 }).toBe(true);
@@ -122,9 +131,7 @@ describe('the smiley', () => {
 		await userEvent.dragAndDrop(page.elementLocator(smiley()), page.elementLocator(target));
 		expect(find('.reset').hidden).toBe(false);
 		expect(find('.reset').getAttribute('aria-label')).toBe('Back to the corner');
-		expect(find('.reset').getBoundingClientRect().left).toBeGreaterThan(
-			smiley().getBoundingClientRect().right
-		);
+		expectResetAtBottomRight();
 
 		reattach();
 		const box = smiley().getBoundingClientRect();
@@ -140,6 +147,17 @@ describe('the smiley', () => {
 
 		reattach();
 		expect(smiley().getBoundingClientRect().right).toBe(1260);
+	});
+
+	test('keeps the button that puts it back at its bottom right, on either side of the window', async () => {
+		attach();
+		const target = document.createElement('div');
+		document.body.append(target);
+		for (const left of [300, 1000]) {
+			target.style.cssText = `position: fixed; left: ${left}px; top: 200px; width: 10px; height: 10px`;
+			await userEvent.dragAndDrop(page.elementLocator(smiley()), page.elementLocator(target));
+			expectResetAtBottomRight();
+		}
 	});
 
 	test('opens the feedback with Enter', async () => {

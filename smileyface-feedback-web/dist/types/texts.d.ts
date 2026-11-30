@@ -28,7 +28,7 @@ export interface SmileyfaceFeedbackTexts {
     open: string;
     /** The close button of the dialog, for screen readers. */
     close: string;
-    /** The button beside the smiley that puts it back into the bottom right corner. */
+    /** The badge at the bottom right of the smiley that puts it back into its corner. */
     reset: string;
     /** The title of the intro, which shows as the page opens. */
     smileyTitle: string;

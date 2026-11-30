@@ -173,6 +173,20 @@ public class FeedbackTests
     }
 
     [Fact]
+    public void TheBadgeThatPutsTheSmileyBackIsAtItsBottomRightOnEitherSide()
+    {
+        foreach (var (x, y) in new[] { (100.0, 300.0), (700.0, 200.0) })
+        {
+            var place = SmileyPlace.Near(x, y, 800, 600);
+            Assert.Equal((x + 22, y + 22), place.ResetCenter(800, 600));
+        }
+        // Inside the window by the margin, in its corner too.
+        var (cornerX, cornerY) = SmileyPlace.Corner.ResetCenter(800, 600);
+        Assert.True(cornerX + SmileyPlace.ResetSize / 2 <= 800);
+        Assert.True(cornerY + SmileyPlace.ResetSize / 2 <= 600);
+    }
+
+    [Fact]
     public void TheDialogPutsTheMessageBesideTheScreenshotWhenItIsWide()
     {
         var wide = DialogLayout.Of(1440, 900, 1.6);

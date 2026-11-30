@@ -12,7 +12,7 @@ As the app opens, an intro in the middle of the window, over the dimmed app,
 says what the smiley does, with "Don't show again" and Got it: once each time
 the app starts, on the web once a session of the tab, until the tester ticks it.
 Where the tester drags the smiley stays for the next time; away from its corner,
-a button beside it puts it back. Beside the screenshot the message is as high as
+a badge at its bottom right puts it back. Beside the screenshot the message is as high as
 it, with the microphone and what went wrong or that it listens at its foot.
 
 It looks like smileyface.dev, apart from the page's look: ink, cream and
@@ -28,7 +28,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.3.0"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.3.1"
 }
 ```
 

@@ -24,7 +24,7 @@ class SmileyfaceFeedbackTexts {
     this.smileyBody =
         'Click the smiley on any page to tell us what should be different: '
         'draw on a screenshot, then write or say it. Drag it anywhere; the '
-        'arrow beside it puts it back.',
+        'arrow at its bottom right puts it back.',
     this.dontShowAgain = "Don't show again",
     this.gotIt = 'Got it',
   });
@@ -71,7 +71,7 @@ class SmileyfaceFeedbackTexts {
   /// The close button of the dialog, for screen readers.
   final String close;
 
-  /// The button beside the smiley that puts it back into the bottom right
+  /// The badge at the bottom right of the smiley that puts it back into its
   /// corner.
   final String reset;
 

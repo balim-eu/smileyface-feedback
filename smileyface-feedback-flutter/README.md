@@ -9,7 +9,7 @@ As the app opens, an intro in the middle of the window, over the dimmed app,
 says what to do, to shake phones and tablets or to click the smiley, with "Don't
 show again" and Got it: once each time the app starts, until the tester ticks
 it. Where the tester drags the smiley stays for the next time; away from its
-corner, a button beside it puts it back. Beside the screenshot the message is as
+corner, a badge at its bottom right puts it back. Beside the screenshot the message is as
 high as it, with the microphone and what went wrong or that it listens at its
 foot.
 

@@ -26,6 +26,23 @@ public readonly record struct SmileyPlace(double X = 1, double Y = 1)
         return (left + X * roomWidth, top + Y * roomHeight);
     }
 
+    /// <summary>
+    /// The diameter of the button that puts the smiley back, a badge at its bottom right, and how far its center is
+    /// right of and below the smiley's.
+    /// </summary>
+    public const double ResetSize = 24;
+    public const double ResetOffset = 22;
+
+    /// <summary>How far the badge reaches beyond the smiley's right and bottom edges.</summary>
+    public const double ResetOverhang = ResetOffset + ResetSize / 2 - Diameter / 2;
+
+    /// <summary>The center of the badge that puts it back, at its bottom right on either side of the window.</summary>
+    public (double X, double Y) ResetCenter(double width, double height)
+    {
+        var (x, y) = Center(width, height);
+        return (x + ResetOffset, y + ResetOffset);
+    }
+
     /// <summary>The place with its center as near to <paramref name="x"/>, <paramref name="y"/> as the window lets it.</summary>
     public static SmileyPlace Near(double x, double y, double width, double height)
     {

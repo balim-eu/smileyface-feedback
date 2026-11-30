@@ -616,6 +616,21 @@ void main() {
       await _restart(tester, shakes.stream);
       await frames(tester);
       expect(tester.getCenter(smiley()), corner + const Offset(-300, -200));
+      // A badge at its bottom right, on either side of the window.
+      final reset = find.bySemanticsLabel('Back to the corner');
+      expect(tester.getSize(reset), const Size.square(24));
+      expect(
+        tester.getCenter(reset) - tester.getCenter(smiley()),
+        const Offset(22, 22),
+      );
+      await tester.drag(smiley(), const Offset(-600, 0));
+      await frames(tester);
+      expect(
+        tester.getCenter(reset) - tester.getCenter(smiley()),
+        const Offset(22, 22),
+      );
+      await tester.drag(smiley(), const Offset(600, 0));
+      await frames(tester);
       await tester.tap(find.bySemanticsLabel('Back to the corner'));
       await frames(tester);
       expect(tester.getCenter(smiley()), corner);

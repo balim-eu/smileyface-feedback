@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- The button that puts the smiley back is a badge at its bottom right, on either side of the window, over the smiley and moving with it, dragged too; it shows away from its corner only, as before. The intro says the arrow at its bottom right puts it back.
+
 ## 0.3.0
 
 - The intro as the page opens, a dialog in the middle of the window over the dimmed page: what the smiley does, "Don't show again" and Got it. Once a session of the tab until it is ticked; Got it, Escape, a click beside it and the feedback opening close it; `intro: false` leaves it out.

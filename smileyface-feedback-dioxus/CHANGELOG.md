@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- smileyface-feedback-web 0.3.1: the button that puts the smiley back is a badge at its bottom right, on either side of the window, over the smiley and moving with it, dragged too; it shows away from its corner only, as before. The intro says the arrow at its bottom right puts it back.
+
 ## 0.3.0
 
 - smileyface-feedback-web 0.3.0: the intro in the middle of the window as the app opens, the smiley staying where it is put with a button that puts it back, and the message as high as the screenshot. The property `intro` and the texts `reset`, `smiley_title`, `smiley_body`, `dont_show_again` and `got_it`.

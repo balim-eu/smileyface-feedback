@@ -21,10 +21,10 @@ which an app includes from a clone of the repository at its tag, e.g. in
 `settings.gradle.kts`:
 
 ```kotlin
-val feedback = file(".gradle/smileyface-feedback/0.3.0")
+val feedback = file(".gradle/smileyface-feedback/0.3.1")
 if (!feedback.exists()) {
     providers.exec {
-        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.3.0",
+        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.3.1",
             "https://github.com/balim-eu/smileyface-feedback", feedback.path)
     }.result.get()
 }
@@ -35,7 +35,7 @@ and depends on it where testers use it, e.g. in development and staging:
 
 ```kotlin
 dependencies {
-    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.3.0")
+    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.3.1")
 }
 ```
 

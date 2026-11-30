@@ -65,7 +65,7 @@ pub struct SmileyfaceFeedbackTexts {
     pub open: String,
     /// The close button of the dialog, for screen readers.
     pub close: String,
-    /// The button beside the smiley that puts it back into the bottom right corner.
+    /// The badge at the bottom right of the smiley that puts it back into its corner.
     pub reset: String,
     /// The title of the intro, which shows as the app opens.
     pub smiley_title: String,
@@ -97,7 +97,7 @@ impl Default for SmileyfaceFeedbackTexts {
             reset: "Back to the corner".into(),
             smiley_title: "Feedback, one click away".into(),
             smiley_body: "Click the smiley on any page to tell us what should be different: draw on a screenshot, \
-                          then write or say it. Drag it anywhere; the arrow beside it puts it back."
+                          then write or say it. Drag it anywhere; the arrow at its bottom right puts it back."
                 .into(),
             dont_show_again: "Don't show again".into(),
             got_it: "Got it".into(),

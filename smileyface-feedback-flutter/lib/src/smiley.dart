@@ -15,14 +15,19 @@ const _margin = 20.0;
 /// One round of the smiley: a pulse, its sparkles twinkling, a blink.
 const _period = Duration(milliseconds: 4200);
 
-/// The diameter of the button beside the smiley that puts it back into its
-/// corner, and the gap between them.
-const _resetSize = 28.0;
-const _resetGap = 6.0;
+/// The diameter of the button that puts the smiley back into its corner, a
+/// badge at its bottom right, and how far its center is right of and below
+/// the smiley's.
+const _resetSize = 24.0;
+const _resetOffset = 22.0;
+
+/// How far the badge reaches beyond the smiley's right and bottom edges.
+const _resetOverhang = _resetOffset + _resetSize / 2 - _size / 2;
 
 /// The smiley of desktops and the web, always over the app: it pulses and
 /// twinkles, the tester drags it anywhere in the window, and a click opens
-/// the feedback. Away from its corner, a button beside it puts it back.
+/// the feedback. Away from its corner, a badge at its bottom right, which
+/// moves with it, puts it back.
 class FeedbackSmiley extends StatefulWidget {
   const new({
     required this.texts,
@@ -116,7 +121,7 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
         final top = _margin + _at.dy * room.height;
         final onRight = left + _size / 2 > constraints.maxWidth / 2;
         final away = _at != corner;
-        final labelGap = 10 + (away ? _resetGap + _resetSize : 0);
+        final labelGap = 10 + (away && !onRight ? _resetOverhang : 0);
 
         /// Puts the smiley under the pointer at [global], held where it
         /// was grabbed.
@@ -137,18 +142,6 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
 
         return Stack(
           children: [
-            if (away && !_dragging && !_returning)
-              Positioned(
-                top: top + (_size - _resetSize) / 2,
-                left: onRight
-                    ? left - _resetGap - _resetSize
-                    : left + _size + _resetGap,
-                child: _ResetButton(
-                  label: widget.texts.reset,
-                  palette: palette,
-                  onTap: _reset,
-                ),
-              ),
             Positioned(
               top: top + _size / 2 - 15,
               left: onRight ? null : left + _size + labelGap,
@@ -235,6 +228,17 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
                 ),
               ),
             ),
+            // Over the smiley, moving with it.
+            if (away)
+              Positioned(
+                left: left + _size / 2 + _resetOffset - _resetSize / 2,
+                top: top + _size / 2 + _resetOffset - _resetSize / 2,
+                child: _ResetButton(
+                  label: widget.texts.reset,
+                  palette: palette,
+                  onTap: _reset,
+                ),
+              ),
           ],
         );
       },
@@ -242,7 +246,7 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
   }
 }
 
-/// Beside the smiley away from its corner: puts it back.
+/// At the bottom right of the smiley away from its corner: puts it back.
 class _ResetButton extends StatelessWidget {
   const new({required this.label, required this.palette, required this.onTap});
 
@@ -281,7 +285,7 @@ class _ResetButton extends StatelessWidget {
             ),
             child: Center(
               child: CustomPaint(
-                size: const Size.square(14),
+                size: const Size.square(12),
                 painter: _CornerPainter(palette.text),
               ),
             ),

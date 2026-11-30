@@ -1,8 +1,8 @@
 import type { SmileyfaceFeedbackTexts } from './texts';
 /**
  * The smiley, always over the app: it pulses and twinkles, the tester drags it anywhere in the window, and a click,
- * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a button
- * beside it puts it back.
+ * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a badge
+ * at its bottom right, which moves with it, puts it back.
  */
 export declare class Smiley {
     private readonly onOpen;
@@ -35,8 +35,8 @@ export declare class Smiley {
     /** The room the smiley moves in, the window without the margins and the smiley itself. */
     private room;
     /**
-     * Puts the smiley where it is in the window and, toward the middle of the window, the button that puts it back
-     * beside it, away from its corner, and its label beyond.
+     * Puts the smiley where it is in the window, away from its corner the badge that puts it back at its bottom right,
+     * and its label toward the middle of the window.
      */
     private readonly place;
     /** The scale and the label of the pointer on it, the keyboard's focus or a drag. */

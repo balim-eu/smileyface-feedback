@@ -96,7 +96,7 @@ struct SmileyPicture: View {
     }
 }
 
-/// Beside the smiley away from its corner: puts it back.
+/// At the bottom right of the smiley away from its corner: puts it back.
 struct ResetButton: View {
     let label: String
     let palette: Palette
@@ -106,8 +106,8 @@ struct ResetButton: View {
         Button(action: action) {
             CornerArrow()
                 .stroke(palette.text, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                .frame(width: 14, height: 14)
-                .frame(width: SmileyLayer.resetSize, height: SmileyLayer.resetSize)
+                .frame(width: 12, height: 12)
+                .frame(width: SmileyPlace.resetSize, height: SmileyPlace.resetSize)
                 .background(
                     Circle().fill(palette.surface).stroke(palette.line)
                         .shadow(color: palette.shadow, radius: 4, y: 2)

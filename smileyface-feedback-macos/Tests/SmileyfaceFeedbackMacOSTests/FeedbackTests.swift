@@ -222,4 +222,17 @@ private func image(width: Int, height: Int, red: CGFloat, green: CGFloat, blue: 
     let (red, green, blue) = try pixel(png, screenshot.width / 2, screenshot.height / 2)
     #expect(red < 20 && green > 180 && blue < 20)
 }
+
+@Test func theBadgeThatPutsTheSmileyBackIsAtItsBottomRightOnEitherSide() {
+    let window = CGSize(width: 1200, height: 800)
+    for at in [CGPoint(x: 0.1, y: 0.3), CGPoint(x: 0.9, y: 0.6), CGPoint(x: 0, y: 1)] {
+        let place = SmileyPlace(at: at)
+        let center = place.center(in: window)
+        #expect(place.resetCenter(in: window) == CGPoint(x: center.x + 22, y: center.y + 22))
+    }
+    // Inside the window by the margin, in its corner too.
+    let corner = SmileyPlace().resetCenter(in: window)
+    #expect(corner.x + SmileyPlace.resetSize / 2 <= window.width)
+    #expect(corner.y + SmileyPlace.resetSize / 2 <= window.height)
+}
 #endif

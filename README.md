@@ -29,8 +29,8 @@ dimmed app, says what to do: to shake phones and tablets, to click the smiley
 on desktops and the web. It has "Don't show again" and Got it, and shows once
 each time the app starts, on the web once a session of the tab, until the
 tester ticks it; the option `intro` of each package leaves it out. Where the
-tester drags the smiley stays for the next time; away from its corner, a button
-beside it puts it back. An empty feedback URL keeps the feedback there all the
+tester drags the smiley stays for the next time; away from its corner, a badge
+at its bottom right puts it back. An empty feedback URL keeps the feedback there all the
 same, and sending it fails.
 
 ## What the URL receives

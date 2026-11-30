@@ -12,21 +12,18 @@ namespace Smileyface.Feedback;
 
 /// <summary>
 /// The content of the window with the smiley over it, and the dialog once the smiley is clicked. Where the tester puts
-/// the smiley stays for the next time; away from its corner, a button beside it puts it back. As the app opens, the
-/// intro shows in the middle of the window over the dimmed app.
+/// the smiley stays for the next time; away from its corner, a badge at its bottom right, which moves with it, puts it
+/// back. As the app opens, the intro shows in the middle of the window over the dimmed app.
 /// </summary>
 internal sealed partial class FeedbackHost : Grid
 {
-    private const double ResetSize = 28;
-    private const double ResetGap = 6;
-
     private readonly FrameworkElement _content;
     private readonly SmileyfaceFeedbackOptions _options;
     private readonly Canvas _overlay = new();
     private readonly Smiley _smiley;
     private readonly Border _label;
     private readonly Button _reset;
-    private readonly Path _resetIcon = new() { Width = 14, Height = 14, StrokeThickness = 1.6, Stretch = Stretch.None };
+    private readonly Path _resetIcon = new() { Width = 10, Height = 10, StrokeThickness = 1.6, Stretch = Stretch.Uniform };
     private readonly Grid _introLayer = new() { Visibility = Visibility.Collapsed };
     private readonly Rectangle _introBarrier = new();
     private readonly Border _intro = new()
@@ -73,8 +70,8 @@ internal sealed partial class FeedbackHost : Grid
         _resetIcon.StrokeStartLineCap = _resetIcon.StrokeEndLineCap = PenLineCap.Round;
         _resetIcon.StrokeLineJoin = PenLineJoin.Round;
         _reset = Buttons.Make(_buttons, _resetIcon, options.Texts.Reset);
-        _reset.Width = _reset.Height = ResetSize;
-        _reset.CornerRadius = new CornerRadius(ResetSize / 2);
+        _reset.Width = _reset.Height = SmileyPlace.ResetSize;
+        _reset.CornerRadius = new CornerRadius(SmileyPlace.ResetSize / 2);
         _reset.BorderThickness = new Thickness(1);
         ToolTipService.SetToolTip(_reset, options.Texts.Reset);
         _reset.Click += (_, _) =>
@@ -149,8 +146,9 @@ internal sealed partial class FeedbackHost : Grid
         };
 
         _overlay.Children.Add(_label);
-        _overlay.Children.Add(_reset);
         _overlay.Children.Add(_smiley);
+        // The badge over the smiley.
+        _overlay.Children.Add(_reset);
         Children.Add(content);
         Children.Add(_overlay);
         Children.Add(_introLayer);
@@ -200,8 +198,8 @@ internal sealed partial class FeedbackHost : Grid
     }
 
     /// <summary>
-    /// Puts the smiley at its place in the window and, toward the middle of the window, the button that puts it back
-    /// beside it, away from its corner, and its label beyond.
+    /// Puts the smiley at its place in the window, away from its corner the badge that puts it back at its bottom right,
+    /// and its label toward the middle of the window.
     /// </summary>
     private void Place()
     {
@@ -212,11 +210,12 @@ internal sealed partial class FeedbackHost : Grid
         var right = x > ActualWidth / 2;
         var away = _place.IsAway;
         _reset.Visibility = away ? Visibility.Visible : Visibility.Collapsed;
-        Canvas.SetLeft(_reset, right ? x - half - ResetGap - ResetSize : x + half + ResetGap);
-        Canvas.SetTop(_reset, y - ResetSize / 2);
+        var (resetX, resetY) = _place.ResetCenter(ActualWidth, ActualHeight);
+        Canvas.SetLeft(_reset, resetX - SmileyPlace.ResetSize / 2);
+        Canvas.SetTop(_reset, resetY - SmileyPlace.ResetSize / 2);
         _label.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
         var label = _label.DesiredSize;
-        var gap = 10 + (away ? ResetGap + ResetSize : 0);
+        var gap = 10 + (away && !right ? SmileyPlace.ResetOverhang : 0);
         Canvas.SetLeft(_label, right ? x - half - gap - label.Width : x + half + gap);
         Canvas.SetTop(_label, y - label.Height / 2);
     }
