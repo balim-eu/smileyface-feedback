@@ -7,11 +7,22 @@ import PackageDescription
 let package = Package(
     name: "smileyface-feedback",
     defaultLocalization: "en",
-    platforms: [.macOS(.v15)],
+    platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
-        .library(name: "SmileyfaceFeedbackMacOS", targets: ["SmileyfaceFeedbackMacOS"])
+        .library(name: "SmileyfaceFeedbackIOS", targets: ["SmileyfaceFeedbackIOS"]),
+        .library(name: "SmileyfaceFeedbackMacOS", targets: ["SmileyfaceFeedbackMacOS"]),
     ],
     targets: [
+        .target(
+            name: "SmileyfaceFeedbackIOS",
+            path: "smileyface-feedback-ios/Sources/SmileyfaceFeedbackIOS",
+            resources: [.copy("Resources/Fonts")]
+        ),
+        .testTarget(
+            name: "SmileyfaceFeedbackIOSTests",
+            dependencies: ["SmileyfaceFeedbackIOS"],
+            path: "smileyface-feedback-ios/Tests/SmileyfaceFeedbackIOSTests"
+        ),
         .target(
             name: "SmileyfaceFeedbackMacOS",
             path: "smileyface-feedback-macos/Sources/SmileyfaceFeedbackMacOS",

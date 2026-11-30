@@ -1,0 +1,134 @@
+#if os(iOS)
+import SwiftUI
+import UIKit
+
+extension View {
+    /// Lets testers send feedback on what the app shows, from any screen.
+    ///
+    /// A shake of the device takes a screenshot of the screen, which shrinks
+    /// into the feedback page, over everything the app shows. The tester draws
+    /// on it, writes or dictates what should be different and sends both to
+    /// [url] as multipart/form-data. Cancel zooms the screenshot back out. Put
+    /// it on the root view of the app.
+    ///
+    /// - Parameters:
+    ///   - url: Where the feedback is posted.
+    ///   - stage: The stage of the app, e.g. staging.
+    ///   - route: Where in the app the tester is, if the app tells.
+    ///   - user: The signed-in user, if any.
+    ///   - texts: What the feedback says, English unless given.
+    public func smileyfaceFeedback(
+        url: URL,
+        stage: String = "staging",
+        route: (@MainActor () -> String?)? = nil,
+        user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
+        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts()
+    ) -> some View {
+        modifier(FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts))
+    }
+}
+
+/// Listens for shakes while the view is on the screen and shows the page.
+struct FeedbackHost: ViewModifier {
+    let url: URL
+    let stage: String
+    let route: (@MainActor () -> String?)?
+    let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
+    let texts: SmileyfaceFeedbackTexts
+
+    @State private var window = WindowHolder()
+    @State private var shakes = ShakeDetector()
+    @State private var presenter = FeedbackPresenter()
+
+    func body(content: Content) -> some View {
+        content
+            .background(WindowReader(holder: window))
+            .onAppear { shakes.start(onShake: open) }
+            .onDisappear { shakes.stop() }
+    }
+
+    private func open() {
+        guard let window = window.window else { return }
+        let report = (stage: stage, route: route?() ?? "", user: user?())
+        let sender = FeedbackSender(url: url)
+        presenter.present(over: window, texts: texts) { message, png in
+            await sender.send(
+                .now(message: message, stage: report.stage, route: report.route, user: report.user),
+                screenshot: png)
+        }
+    }
+}
+
+/// Shows the page in a window of its own over the app's, so it covers the
+/// sheets and alerts of the app too.
+@MainActor
+final class FeedbackPresenter {
+    private var window: UIWindow?
+
+    func present(
+        over app: UIWindow, texts: SmileyfaceFeedbackTexts,
+        send: @escaping @MainActor (String, Data) async -> Bool
+    ) {
+        guard window == nil, let scene = app.windowScene, let screenshot = capture(app) else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        let session = FeedbackSession(screenshot: screenshot, send: send)
+        let page = FeedbackPage(session: session, texts: texts) { [weak self, weak app] in
+            self?.window?.isHidden = true
+            self?.window = nil
+            app?.makeKey()
+        }
+        let controller = UIHostingController(rootView: page)
+        controller.view.backgroundColor = .clear
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.backgroundColor = .clear
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        self.window = window
+    }
+}
+
+/// The window of the view, which the feedback takes its screenshot of.
+@MainActor
+final class WindowHolder {
+    weak var window: UIWindow?
+}
+
+/// Tells the window it is in, in the background of a view.
+struct WindowReader: UIViewRepresentable {
+    let holder: WindowHolder
+
+    func makeUIView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.holder = holder
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ReaderView, context: Context) {
+        view.holder = holder
+        holder.window = view.window
+    }
+
+    final class ReaderView: UIView {
+        var holder: WindowHolder?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            holder?.window = window
+        }
+    }
+}
+
+/// What [window] shows, at most at twice the points.
+@MainActor
+func capture(_ window: UIWindow) -> CGImage? {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = min(window.screen.scale, 2)
+    let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
+    let image = renderer.image { _ in
+        _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+    }
+    return image.cgImage
+}
+#endif

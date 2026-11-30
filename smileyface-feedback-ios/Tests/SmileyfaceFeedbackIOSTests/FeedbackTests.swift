@@ -1,0 +1,153 @@
+#if os(iOS)
+import Foundation
+import ImageIO
+import Synchronization
+import Testing
+
+@testable import SmileyfaceFeedbackIOS
+
+private let report = FeedbackReport(
+    message: "The total is wrong",
+    appVersion: "1.4.0",
+    buildNumber: "212",
+    stage: "staging",
+    osVersion: "18.1",
+    locale: "en",
+    route: "/orders/103",
+    user: SmileyfaceFeedbackUser(id: "user-1", email: "tester@example.com"),
+    sentAt: Date(timeIntervalSince1970: 1_764_504_000)
+)
+
+@Test func theReportHasTheFieldsOfEveryPlatform() {
+    #expect(
+        report.fields.map(\.name) == [
+            "message", "appVersion", "buildNumber", "stage", "platform", "osVersion", "locale", "route",
+            "userId", "email", "sentAt",
+        ])
+    #expect(report.fields.first { $0.name == "platform" }?.value == "ios")
+    #expect(report.fields.last?.value == "2025-11-30T12:00:00.000Z")
+    var anonymous = report
+    anonymous.user = nil
+    #expect(!anonymous.fields.contains { $0.name == "userId" || $0.name == "email" })
+}
+
+@Test func theBodyIsAFormWithTheScreenshot() {
+    let body = FeedbackSender.body(
+        fields: [(name: "message", value: "Hi")], screenshot: Data([0x89, 0x50]), boundary: "b")
+    let text = String(decoding: body, as: UTF8.self)
+    #expect(text.hasPrefix("--b\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\nHi\r\n"))
+    #expect(
+        text.contains(
+            "--b\r\nContent-Disposition: form-data; name=\"screenshot\"; filename=\"screenshot.png\"\r\nContent-Type: image/png\r\n\r\n"
+        ))
+    #expect(text.hasSuffix("\r\n--b--\r\n"))
+}
+
+/// Answers every request with [status] and keeps what it was sent.
+final class Server: URLProtocol {
+    static let status = Mutex(201)
+    static let received = Mutex<[(URLRequest, Data)]>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        var body = Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: buffer.count)
+                if read <= 0 { break }
+                body.append(buffer, count: read)
+            }
+            stream.close()
+        }
+        let request = request
+        Self.received.withLock { $0.append((request, body)) }
+        let response = HTTPURLResponse(
+            url: request.url!, statusCode: Self.status.withLock { $0 }, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+@Suite(.serialized) struct Sending {
+    let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Server.self]
+        return URLSession(configuration: configuration)
+    }()
+
+    let url = URL(string: "https://feedback.example.com/shop?token=secret")!
+
+    @Test func postsTheFormToTheUrl() async throws {
+        Server.status.withLock { $0 = 201 }
+        Server.received.withLock { $0 = [] }
+        let sent = await FeedbackSender(url: url, session: session).send(report, screenshot: Data("png".utf8))
+        #expect(sent)
+        let (request, body) = try #require(Server.received.withLock { $0.first })
+        #expect(request.httpMethod == "POST")
+        #expect(request.url == url)
+        let type = try #require(request.value(forHTTPHeaderField: "Content-Type"))
+        #expect(type.hasPrefix("multipart/form-data; boundary="))
+        let text = String(decoding: body, as: UTF8.self)
+        #expect(text.contains("name=\"message\"\r\n\r\nThe total is wrong\r\n"))
+        #expect(text.contains("name=\"platform\"\r\n\r\nios\r\n"))
+        #expect(text.contains("filename=\"screenshot.png\""))
+    }
+
+    @Test func anythingButA2xxIsNotSent() async {
+        Server.status.withLock { $0 = 500 }
+        let sent = await FeedbackSender(url: url, session: session).send(report, screenshot: Data())
+        #expect(!sent)
+    }
+}
+
+/// The color of the pixel at [x], [y] from the top left of a PNG, in sRGB.
+private func pixel(_ png: Data, _ x: Int, _ y: Int) throws -> (Int, Int, Int) {
+    let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    var bytes = [UInt8](repeating: 0, count: 4)
+    let context = try #require(
+        CGContext(
+            data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    // The one pixel of the context is the pixel at x, y of the image.
+    context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+    return (Int(bytes[0]), Int(bytes[1]), Int(bytes[2]))
+}
+
+@Test func theLinesGoOntoTheScreenshotFromTheTopLeft() throws {
+    let context = CGContext(
+        data: nil, width: 500, height: 1000, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: 500, height: 1000))
+    let screenshot = context.makeImage()!
+    let line = Stroke(ink: .red, points: [CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.9, y: 0.1)])
+    let png = try #require(render(screenshot, [line]))
+    #expect(try pixel(png, 250, 100) == (0xEF, 0x44, 0x44))
+    #expect(try pixel(png, 250, 900) == (255, 255, 255))
+}
+
+@Test func theScreenshotFillsWhatRoomThereIs() {
+    #expect(fit(0.5, in: CGSize(width: 300, height: 400)) == CGSize(width: 200, height: 400))
+    #expect(fit(2, in: CGSize(width: 300, height: 400)) == CGSize(width: 300, height: 150))
+}
+
+@Test func aShakeIsAStrongMoveAtMostOnceASecond() {
+    var filter = ShakeFilter()
+    let samples: [(x: Double, y: Double, z: Double, at: TimeInterval)] = [
+        (0, -1, 0, 0),  // the device lying still
+        (2, 2, 1, 1),
+        (2, 2, 1, 1.5),  // the same shake
+        (-3, 0, 0, 2.6),
+    ]
+    let shakes = samples.map { filter.isShake(x: $0.x, y: $0.y, z: $0.z, at: $0.at) }
+    #expect(shakes == [false, true, false, true])
+}
+#endif
