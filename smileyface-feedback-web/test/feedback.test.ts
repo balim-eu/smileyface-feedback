@@ -128,6 +128,19 @@ describe('the dialog', () => {
 		expect(smiley().closest('.smiley')?.hasAttribute('hidden')).toBe(true);
 	});
 
+	test('leaves out what the page shows without JavaScript', async () => {
+		document.body.insertAdjacentHTML(
+			'afterbegin',
+			'<noscript>This page needs JavaScript.</noscript>'
+		);
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		// The blue box at the top of the window, as the page shows it, no line of text above it.
+		expect(pixel(shot, 0, 0)).toEqual([0, 0, 255]);
+		expect(pixel(shot, 40, 8)).toEqual([0, 0, 255]);
+	});
+
 	test('shows what is fixed to the window, and boxes as they are scrolled', async () => {
 		document.body.insertAdjacentHTML(
 			'beforeend',

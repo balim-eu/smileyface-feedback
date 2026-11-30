@@ -9,7 +9,8 @@ export async function toBitmap(screenshot: Screenshot): Promise<ImageBitmap> {
 }
 
 /**
- * The part of the page in the window, without [exclude], at the pixel ratio of the screen, at most 2. A page can't
+ * The part of the page in the window, without [exclude] and what the page shows without JavaScript, at the pixel
+ * ratio of the screen, at most 2. A page can't
  * take a screenshot of itself without asking the tester, so the page is drawn from its DOM: <body> from its top,
  * its scrolled boxes as they are scrolled, then cut to the window.
  */
@@ -22,7 +23,8 @@ export async function captureWindow(exclude: Node): Promise<ImageBitmap> {
 		backgroundColor: background,
 		// <body> without the margin it has around it, which the clone would have from the browser's stylesheet.
 		style: { margin: '0' },
-		filter: (node) => node !== exclude,
+		// <noscript> too: with JavaScript on, the page never shows it, the clone would.
+		filter: (node) => node !== exclude && node.nodeName !== 'NOSCRIPT',
 		features: { restoreScrollPosition: true },
 		// What is fixed to the window is drawn where it is in the window, wherever the page is scrolled to.
 		onCloneNode: (clone) => {

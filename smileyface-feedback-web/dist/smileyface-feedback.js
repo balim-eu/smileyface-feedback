@@ -739,7 +739,7 @@ async function tt(e) {
 		scale: t,
 		backgroundColor: n,
 		style: { margin: "0" },
-		filter: (t) => t !== e,
+		filter: (t) => t !== e && t.nodeName !== "NOSCRIPT",
 		features: { restoreScrollPosition: !0 },
 		onCloneNode: (e) => {
 			if (!(!(e instanceof HTMLElement) || r.left === 0 && r.top === 0)) for (let t of it(e)) t.style.translate = `${-r.left}px ${-r.top}px`;
