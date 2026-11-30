@@ -5,9 +5,9 @@ screenshot of the app to draw on and a message, typed or dictated, sent to a
 feedback URL. Each package is self-contained, native to its platform, and
 sends the same feedback.
 
-| Package                                                    | Platform | Opens with                    |
-| ---------------------------------------------------------- | -------- | ----------------------------- |
-| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter  | a shake on phones and tablets |
+| Package                                                    | Platform | Opens with                                                        |
+| ---------------------------------------------------------- | -------- | ----------------------------------------------------------------- |
+| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter  | a shake on phones and tablets, the smiley on desktops and the web |
 
 ## What the URL receives
 

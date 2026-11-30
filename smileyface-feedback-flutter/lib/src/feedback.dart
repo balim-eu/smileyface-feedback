@@ -10,7 +10,10 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:smileyface_feedback/src/dialog.dart';
 import 'package:smileyface_feedback/src/page.dart';
+import 'package:smileyface_feedback/src/palette.dart';
+import 'package:smileyface_feedback/src/smiley.dart';
 import 'package:smileyface_feedback/src/texts.dart';
 
 /// The signed-in user the feedback names.
@@ -19,10 +22,13 @@ typedef SmileyfaceFeedbackUser = ({String? id, String? email});
 /// Lets testers send feedback on what the app shows, from any screen of
 /// [child].
 ///
-/// A shake takes a screenshot of [child], which shrinks from the screen into
-/// the feedback page; the tester draws on it, writes or dictates what should
-/// be different and sends both to [url]. Cancel or back zooms the screenshot
-/// back out into the app.
+/// On phones and tablets a shake takes a screenshot of [child], which shrinks
+/// from the screen into the feedback page; on desktops and the web a smiley
+/// is always over the app, which the tester drags anywhere in the window, and
+/// a click on it takes the screenshot into a dialog in the middle of the
+/// window. The tester draws on the screenshot, writes or dictates what should
+/// be different and sends both to [url]. Cancel zooms the screenshot back out
+/// into the app.
 class SmileyfaceFeedback extends StatefulWidget {
   const new({
     required this.url,
@@ -53,8 +59,8 @@ class SmileyfaceFeedback extends StatefulWidget {
   /// What the feedback says.
   final SmileyfaceFeedbackTexts texts;
 
-  /// What opens the feedback, the accelerometer's shakes on Android, iOS and
-  /// the web unless given.
+  /// What opens the feedback too, the accelerometer's shakes on Android and
+  /// iOS unless given.
   final Stream<void>? shakes;
 
   @override
@@ -66,6 +72,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
 
   StreamSubscription<void>? _subscription;
 
+  /// Whether the feedback is open, which hides the smiley.
   var _open = false;
 
   @override
@@ -96,11 +103,11 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
 
   Future<void> _openFeedback() async {
     if (_open) return;
-    _open = true;
+    setState(() => _open = true);
     try {
       await _show();
     } finally {
-      _open = false;
+      if (mounted) setState(() => _open = false);
     }
   }
 
@@ -123,6 +130,33 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
       screenshot.dispose();
       return;
     }
+    Future<bool> send(String message, Uint8List png) => _send(
+      message: message,
+      screenshot: png,
+      route: route,
+      user: user,
+      locale: locale,
+    );
+    if (_desktop) {
+      await navigator.push(
+        RawDialogRoute<void>(
+          barrierColor: FeedbackPalette.of(navigator.context).barrier,
+          barrierLabel: widget.texts.cancel,
+          transitionDuration: const Duration(milliseconds: 320),
+          transitionBuilder: (context, animation, secondaryAnimation, child) =>
+              child,
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              FeedbackDialog(
+                animation: animation,
+                screenshot: screenshot,
+                origin: origin,
+                texts: widget.texts,
+                send: send,
+              ),
+        ),
+      );
+      return;
+    }
     unawaited(HapticFeedback.mediumImpact());
     await navigator.push(
       PageRouteBuilder<void>(
@@ -133,13 +167,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
           screenshot: screenshot,
           origin: origin,
           texts: widget.texts,
-          send: (message, png) => _send(
-            message: message,
-            screenshot: png,
-            route: route,
-            user: user,
-            locale: locale,
-          ),
+          send: send,
         ),
       ),
     );
@@ -184,17 +212,42 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RepaintBoundary(key: _boundary, child: widget.child);
+  Widget build(BuildContext context) {
+    final app = RepaintBoundary(key: _boundary, child: widget.child);
+    if (!_desktop) return app;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        app,
+        if (!_open)
+          Directionality(
+            textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+            child: FeedbackSmiley(
+              texts: widget.texts,
+              onOpen: () => unawaited(_openFeedback()),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
-/// Shakes of the device, at most one a second, on Android, iOS and the web.
+/// Whether the app runs on a desktop or the web, which have the smiley and
+/// the dialog, rather than on a phone or a tablet, which are shaken.
+bool get _desktop =>
+    kIsWeb ||
+    switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => false,
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
+    };
+
+/// Shakes of the device, at most one a second, on phones and tablets.
 Stream<void> _shakes() {
-  if (!kIsWeb &&
-      defaultTargetPlatform != TargetPlatform.android &&
-      defaultTargetPlatform != TargetPlatform.iOS) {
-    return const Stream.empty();
-  }
+  if (_desktop) return const Stream.empty();
   DateTime? last;
   return accelerometerEventStream().where((event) {
     final force =

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:smileyface_feedback/smileyface_feedback.dart';
+import 'package:smileyface_feedback/src/dialog.dart';
 import 'package:smileyface_feedback/src/page.dart';
 import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart';
 
@@ -335,6 +337,143 @@ void main() {
     await _shake(tester, shakes);
     expect(find.text('Rückmeldung'), findsOneWidget);
     expect(find.text('Abbrechen'), findsOneWidget);
+  });
+  group('on desktops and the web', () {
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    });
+    Finder smiley() => find.bySemanticsLabel('Send feedback');
+
+    /// The smiley twinkles and the cursor blinks for good: frames of a while
+    /// instead of settling.
+    Future<void> frames(WidgetTester tester) async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(smiley());
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await frames(tester);
+    }
+
+    testWidgets('the smiley opens the dialog, Escape closes it', (
+      tester,
+    ) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await frames(tester);
+      expect(smiley(), findsOneWidget);
+
+      await open(tester);
+      expect(find.byType(FeedbackDialog), findsOneWidget);
+      expect(find.byType(FeedbackPage), findsNothing);
+      expect(smiley(), findsNothing, reason: 'not in the screenshot');
+      expect(find.text('Draw on the screenshot'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await frames(tester);
+      expect(find.byType(FeedbackDialog), findsNothing);
+      expect(smiley(), findsOneWidget);
+    }, variant: desktops);
+
+    testWidgets('a click beside the dialog and Cancel close it', (
+      tester,
+    ) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+
+      await open(tester);
+      await tester.tapAt(const Offset(4, 4));
+      await frames(tester);
+      expect(find.byType(FeedbackDialog), findsNothing);
+
+      await open(tester);
+      await tester.tap(find.text('Cancel'));
+      await frames(tester);
+      expect(find.byType(FeedbackDialog), findsNothing);
+    }, variant: desktops);
+
+    testWidgets('the smiley goes where it is dragged, inside the window', (
+      tester,
+    ) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await frames(tester);
+      final window = tester.getSize(find.byType(WidgetsApp));
+      final start = tester.getCenter(smiley());
+      expect(start.dx, greaterThan(window.width / 2));
+      expect(start.dy, greaterThan(window.height / 2));
+
+      await tester.drag(smiley(), const Offset(-300, -200));
+      await frames(tester);
+      expect(tester.getCenter(smiley()), start + const Offset(-300, -200));
+
+      await tester.drag(smiley(), const Offset(-5000, -5000));
+      await frames(tester);
+      expect(tester.getTopLeft(smiley()), const Offset(20, 20));
+      expect(find.byType(FeedbackDialog), findsNothing);
+    }, variant: desktops);
+
+    testWidgets('Cmd or Ctrl with Enter sends it from the desktop', (
+      tester,
+    ) async {
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response('', 201);
+      });
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await open(tester);
+
+      await tester.enterText(find.byType(EditableText), 'Too much space');
+      await tester.pump();
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      await tester.runAsync(
+        () => http.runWithClient(() async {
+          await tester.sendKeyDownEvent(
+            mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.sendKeyUpEvent(
+            mac ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft,
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        }, () => client),
+      );
+      await frames(tester);
+
+      final body = latin1.decode(requests.single.bodyBytes);
+      expect(body, contains('name="message"\r\n\r\nToo much space\r\n'));
+      expect(
+        body,
+        contains(
+          'name="platform"\r\n\r\n'
+          '${defaultTargetPlatform.name.toLowerCase()}\r\n',
+        ),
+      );
+      expect(body, contains('\x89PNG'));
+      expect(find.byType(FeedbackDialog), findsNothing);
+      expect(smiley(), findsOneWidget);
+    }, variant: desktops);
+
+    testWidgets('phones and tablets have no smiley', (tester) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      expect(smiley(), findsNothing);
+    });
   });
 }
 

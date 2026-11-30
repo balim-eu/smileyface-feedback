@@ -39,59 +39,51 @@ class FeedbackScreenshot extends StatelessWidget {
     final palette = FeedbackPalette.of(context);
     final screenshot = session.screenshot;
 
-    return Center(
-      child: AspectRatio(
-        aspectRatio: screenshot.width / screenshot.height,
-        child: Flow(
-          key: frame,
-          clipBehavior: Clip.none,
-          delegate: _ZoomDelegate(zoom: entrance, from: origin, frame: frame),
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) => AnimatedBuilder(
-                animation: entrance,
-                builder: (context, child) {
-                  final t = entrance.value;
-                  final width = constraints.maxWidth;
-                  final scale = width == 0
-                      ? 1.0
-                      : ui.lerpDouble(origin.width, width, t)! / width;
-                  final radius = BorderRadius.circular(
-                    ui.lerpDouble(40, 16, t)! / scale,
-                  );
-                  return Container(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      boxShadow: [
-                        BoxShadow(
-                          color: palette.shadow.withValues(
-                            alpha: palette.shadow.a * t,
-                          ),
-                          offset: const Offset(0, 8),
-                          blurRadius: 24,
+    return AspectRatio(
+      aspectRatio: screenshot.width / screenshot.height,
+      child: Flow(
+        key: frame,
+        clipBehavior: Clip.none,
+        delegate: _ZoomDelegate(zoom: entrance, from: origin, frame: frame),
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) => AnimatedBuilder(
+              animation: entrance,
+              builder: (context, child) {
+                final t = entrance.value;
+                final width = constraints.maxWidth;
+                final scale = width == 0
+                    ? 1.0
+                    : ui.lerpDouble(origin.width, width, t)! / width;
+                final radius = BorderRadius.circular(
+                  ui.lerpDouble(40, 16, t)! / scale,
+                );
+                return Container(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.shadow.withValues(
+                          alpha: palette.shadow.a * 0.6 * t,
                         ),
-                      ],
-                    ),
-                    foregroundDecoration: BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: palette.line.withValues(
-                          alpha: palette.line.a * t,
-                        ),
+                        offset: const Offset(0, 4),
+                        blurRadius: 16,
                       ),
+                    ],
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: palette.line.withValues(alpha: palette.line.a * t),
                     ),
-                    child: ClipRRect(borderRadius: radius, child: child),
-                  );
-                },
-                child: _Canvas(
-                  session: session,
-                  entrance: entrance,
-                  hint: hint,
-                ),
-              ),
+                  ),
+                  child: ClipRRect(borderRadius: radius, child: child),
+                );
+              },
+              child: _Canvas(session: session, entrance: entrance, hint: hint),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -361,11 +353,23 @@ class _InkButton extends StatelessWidget {
 /// The message, typed or dictated, and above it what went wrong or that it
 /// listens.
 class FeedbackComposer extends StatelessWidget {
-  const new({required this.texts, required this.session, super.key});
+  const new({
+    required this.texts,
+    required this.session,
+    this.minLines = 2,
+    this.maxLines = 4,
+    super.key,
+  });
 
   final SmileyfaceFeedbackTexts texts;
 
   final FeedbackSession session;
+
+  /// The lines the field shows at least.
+  final int minLines;
+
+  /// The lines the field grows to.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +394,12 @@ class FeedbackComposer extends StatelessWidget {
           spacing: 8,
           children: [
             Expanded(
-              child: _MessageField(hint: texts.message, session: session),
+              child: _MessageField(
+                hint: texts.message,
+                session: session,
+                minLines: minLines,
+                maxLines: maxLines,
+              ),
             ),
             FeedbackMicButton(texts: texts, session: session),
           ],
@@ -401,11 +410,20 @@ class FeedbackComposer extends StatelessWidget {
 }
 
 class _MessageField extends StatelessWidget {
-  const new({required this.hint, required this.session});
+  const new({
+    required this.hint,
+    required this.session,
+    required this.minLines,
+    required this.maxLines,
+  });
 
   final String hint;
 
   final FeedbackSession session;
+
+  final int minLines;
+
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -440,8 +458,8 @@ class _MessageField extends StatelessWidget {
               selectionColor: palette.accent.withValues(alpha: 0.45),
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              minLines: 2,
-              maxLines: 4,
+              minLines: minLines,
+              maxLines: maxLines,
             ),
           ],
         ),
@@ -453,11 +471,23 @@ class _MessageField extends StatelessWidget {
 /// Dictates the message: ghost while it waits, red with a stop sign while it
 /// listens.
 class FeedbackMicButton extends StatelessWidget {
-  const new({required this.texts, required this.session, super.key});
+  const new({
+    required this.texts,
+    required this.session,
+    this.minLines = 2,
+    this.maxLines = 4,
+    super.key,
+  });
 
   final SmileyfaceFeedbackTexts texts;
 
   final FeedbackSession session;
+
+  /// The lines the field shows at least.
+  final int minLines;
+
+  /// The lines the field grows to.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -471,6 +501,7 @@ class FeedbackMicButton extends StatelessWidget {
         : () => dictation.start(session.message);
 
     return Semantics(
+      container: true,
       button: true,
       enabled: onTap != null,
       label: listening ? texts.stopDictating : texts.dictate,

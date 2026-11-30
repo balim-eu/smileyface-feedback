@@ -1,14 +1,19 @@
 # smileyface_feedback
 
-Shake the device to send feedback on what the app shows. A shake takes a
-screenshot of the app, which shrinks from the screen into the feedback page;
-the tester draws on it, writes or dictates what should be different and sends
-both to a feedback URL. Cancel or back zooms the screenshot back out into the
-app.
+Feedback from testers on what the app shows, in the look of smileyface.dev:
+ink, cream and yellow, Bricolage Grotesque and Figtree, which the package
+brings with their licenses, in light and dark mode, apart from the app's
+theme.
 
-It looks like smileyface.dev, apart from the app's theme: ink, cream and
-yellow, Bricolage Grotesque and Figtree, which the package brings with their
-licenses, in light and dark mode.
+- **Phones and tablets**, Android and iOS: a shake takes a screenshot of the
+  app, which shrinks from the screen into the feedback page. The tester draws
+  on it, writes or dictates what should be different and sends both. Cancel
+  or back zooms the screenshot back out into the app.
+- **Desktops and the web**, macOS, Windows, Linux and browsers: a smiley is
+  always over the app, pulsing and twinkling now and then. The tester drags
+  it anywhere in the window; a click takes the screenshot into a dialog in the
+  middle of the window, with the screenshot to draw on beside the message.
+  Escape or a click beside it closes it, Cmd or Ctrl with Enter sends.
 
 ## Use
 
@@ -21,7 +26,7 @@ dependencies:
 ```
 
 Wrap the app's pages, e.g. in the app's `builder`, so the screenshot shows
-them and whatever is open over them:
+them and whatever is open over them, and the smiley is over all of them:
 
 ```dart
 WidgetsApp.router(
@@ -47,8 +52,9 @@ It posts `multipart/form-data`: `message`, `appVersion`, `buildNumber`,
 `sentAt` and the drawn-on `screenshot` as a PNG. Any 2xx is sent; anything
 else keeps the page open, and the tester can send again.
 
-Dictation needs the microphone and speech recognition. iOS, in
-`ios/Runner/Info.plist`:
+Dictation needs the microphone and speech recognition. iOS and macOS, in
+`ios/Runner/Info.plist` and `macos/Runner/Info.plist`, and on macOS the
+`com.apple.security.device.audio-input` entitlement:
 
 ```xml
 <key>NSMicrophoneUsageDescription</key>

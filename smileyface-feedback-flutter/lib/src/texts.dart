@@ -13,9 +13,11 @@ class SmileyfaceFeedbackTexts {
     this.listening = 'Listening…',
     this.speechUnavailable = 'Speech recognition is not available.',
     this.failed = 'It could not be sent. Try again.',
+    this.open = 'Send feedback',
+    this.close = 'Close',
   });
 
-  /// The title of the page.
+  /// The title of the page, and of the smiley while the pointer is on it.
   final String title;
 
   /// The button that closes the page without sending.
@@ -50,4 +52,10 @@ class SmileyfaceFeedbackTexts {
 
   /// What the page says when sending failed.
   final String failed;
+
+  /// The smiley of desktops and the web, for screen readers.
+  final String open;
+
+  /// The close button of the dialog, for screen readers.
+  final String close;
 }

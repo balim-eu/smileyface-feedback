@@ -121,12 +121,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-                  child: FeedbackScreenshot(
-                    frame: _frame,
-                    session: session,
-                    origin: widget.origin,
-                    entrance: _entrance,
-                    hint: typing ? null : widget.texts.hint,
+                  child: Center(
+                    child: FeedbackScreenshot(
+                      frame: _frame,
+                      session: session,
+                      origin: widget.origin,
+                      entrance: _entrance,
+                      hint: typing ? null : widget.texts.hint,
+                    ),
                   ),
                 ),
               ),
