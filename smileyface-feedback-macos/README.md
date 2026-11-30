@@ -20,7 +20,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.2.0
+    from: 0.2.1
 targets:
   Shop:
     dependencies:

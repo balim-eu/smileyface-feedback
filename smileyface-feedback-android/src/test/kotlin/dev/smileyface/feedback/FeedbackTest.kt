@@ -120,6 +120,11 @@ class FeedbackTest {
     }
 
     @Test
+    fun withoutAUrlItIsNotSent() = runBlocking {
+        assertFalse(FeedbackSender("").send(report, ByteArray(0)))
+    }
+
+    @Test
     fun theLinesGoOntoTheScreenshotFromTheTopLeft() {
         val screenshot = Bitmap.createBitmap(500, 1000, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
         val line = Stroke(Ink.Blue, listOf(Offset(0.1f, 0.1f), Offset(0.9f, 0.1f)))

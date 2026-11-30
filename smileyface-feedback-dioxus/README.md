@@ -16,7 +16,7 @@ smileyface-feedback-web that the crate brings into the page:
 
 ```toml
 [dependencies]
-smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.2.0" }
+smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.2.1" }
 ```
 
 Put it where it lives as long as the app, e.g. in the layout of the router,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Without a `url`, e.g. `Uri()`, the feedback is there all the same, and sending it fails, instead of staying at Sending….
+
 ## 0.2.0
 
 - The feedback of allango buddy in the look of smileyface.dev: a shake takes a screenshot, which shrinks from the screen into a page with Cancel and Send, the inks to draw on it with and Undo, and the message, typed or dictated.

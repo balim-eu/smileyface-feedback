@@ -119,7 +119,7 @@ const PLATFORM: &str = if cfg!(target_arch = "wasm32") {
 /// nothing of its own: the smiley and the dialog are smileyface-feedback-web's, over the page.
 #[component]
 pub fn SmileyfaceFeedback(
-    /// Where the feedback is posted.
+    /// Where the feedback is posted. Without one, empty, the feedback is there all the same, and sending it fails.
     #[props(into)]
     url: String,
     /// The stage of the app.

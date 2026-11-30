@@ -21,7 +21,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.2.0"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.2.1"
 }
 ```
 

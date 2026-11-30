@@ -58,7 +58,7 @@ public data class SmileyfaceFeedbackTexts(
  * draws on it, writes or dictates what should be different and sends both to [url] as multipart/form-data. Cancel
  * and back zoom the screenshot back out. Put it around the app's content, e.g. in setContent.
  *
- * @param url Where the feedback is posted.
+ * @param url Where the feedback is posted. Without one, empty, the feedback is there all the same, and sending it fails.
  * @param stage The stage of the app, e.g. staging.
  * @param route Where in the app the tester is, if the app tells.
  * @param user The signed-in user, if any.

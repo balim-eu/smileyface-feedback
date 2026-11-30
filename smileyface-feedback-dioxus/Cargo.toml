@@ -1,6 +1,6 @@
 [package]
 name = "smileyface-feedback-dioxus"
-version = "0.2.0"
+version = "0.2.1"
 description = "The feedback of testers for Dioxus apps: smileyface-feedback-web in the app's page, on the web, the desktop, iOS and Android."
 edition = "2024"
 rust-version = "1.89"

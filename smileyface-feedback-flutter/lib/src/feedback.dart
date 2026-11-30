@@ -41,7 +41,8 @@ class SmileyfaceFeedback extends StatefulWidget {
     super.key,
   });
 
-  /// Where the feedback is posted.
+  /// Where the feedback is posted. Without one, e.g. `Uri()`, the feedback
+  /// is there all the same, and sending it fails.
   final Uri url;
 
   /// The app, below which the feedback finds its navigator.
@@ -180,6 +181,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     required SmileyfaceFeedbackUser? user,
     required Locale locale,
   }) async {
+    if (!widget.url.hasScheme || widget.url.host.isEmpty) return false;
     try {
       final info = await PackageInfo.fromPlatform();
       final request = http.MultipartRequest('POST', widget.url)

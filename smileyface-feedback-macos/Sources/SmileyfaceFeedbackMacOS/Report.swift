@@ -72,13 +72,14 @@ struct FeedbackReport: Sendable, Equatable {
 }
 
 /// Posts feedback to its URL as multipart/form-data: the fields of the report
-/// and the screenshot as screenshot.png.
+/// and the screenshot as screenshot.png. Without a URL nothing is sent.
 struct FeedbackSender: Sendable {
-    var url: URL
+    var url: URL?
     var session: URLSession = .shared
 
     /// Whether the URL took it: any 2xx; anything else, a redirect too, is not.
     func send(_ report: FeedbackReport, screenshot: Data) async -> Bool {
+        guard let url else { return false }
         let boundary = "smileyface-feedback-\(UUID().uuidString)"
         var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = "POST"

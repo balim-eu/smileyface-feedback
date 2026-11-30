@@ -5,8 +5,10 @@ namespace Smileyface.Feedback;
 /// <summary>What the feedback of a window sends, and where to.</summary>
 public sealed class SmileyfaceFeedbackOptions
 {
-    /// <summary>Where the feedback is posted.</summary>
-    public required Uri Url { get; init; }
+    /// <summary>
+    /// Where the feedback is posted. Without one, null, the feedback is there all the same, and sending it fails.
+    /// </summary>
+    public required Uri? Url { get; init; }
 
     /// <summary>The stage of the app, e.g. staging.</summary>
     public string Stage { get; init; } = "staging";

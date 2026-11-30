@@ -109,6 +109,14 @@ final class Server: URLProtocol {
             report, screenshot: Data())
         #expect(!sent)
     }
+
+    @Test func withoutAUrlItIsNotSent() async {
+        Server.status.withLock { $0 = 201 }
+        Server.received.withLock { $0 = [] }
+        let sent = await FeedbackSender(url: nil, session: session).send(report, screenshot: Data())
+        #expect(!sent)
+        #expect(Server.received.withLock { $0.isEmpty })
+    }
 }
 
 /// The color of the pixel at [x], [y] from the top left of a PNG, in sRGB.

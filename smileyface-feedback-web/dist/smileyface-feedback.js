@@ -1112,6 +1112,7 @@ function Tt(e) {
 	];
 }
 async function Et(e, t, n) {
+	if (String(e) === "") return !1;
 	let r = new FormData();
 	for (let [e, n] of Tt(t)) r.append(e, n);
 	r.append("screenshot", n, "screenshot.png");

@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
+- Without a `url`, an empty one, the feedback is there all the same, and sending it fails: it posted to the page before.
 - The screenshot leaves out `<noscript>`, which the page never shows with JavaScript on: drawn from the DOM, its text stood above the page.
 
 ## 0.2.0

@@ -39,13 +39,14 @@ export function reportFields(report: FeedbackReport): [string, string][] {
 
 /**
  * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data; whether it was sent: a 2xx, which a
- * redirect is not.
+ * redirect is not. Without a url it is not sent: fetch would post it to the page.
  */
 export async function sendFeedback(
 	url: string | URL,
 	report: FeedbackReport,
 	screenshot: Blob
 ): Promise<boolean> {
+	if (String(url) === '') return false;
 	const form = new FormData();
 	for (const [name, value] of reportFields(report)) form.append(name, value);
 	form.append('screenshot', screenshot, 'screenshot.png');

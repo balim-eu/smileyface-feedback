@@ -310,6 +310,17 @@ describe('sending', () => {
 		await expect.poll(() => dialog()).toBeNull();
 	});
 
+	test('is there without a url all the same, and sending fails', async () => {
+		const fetch = respond(201);
+		attach({ url: '' });
+		await open();
+		await userEvent.fill(page.elementLocator(textarea()), 'Broken.');
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => find('.note').textContent).toBe('It could not be sent. Try again.');
+		expect(dialog()?.open).toBe(true);
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
 	test('counts a failed request as not sent', async () => {
 		vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
 		const report = {

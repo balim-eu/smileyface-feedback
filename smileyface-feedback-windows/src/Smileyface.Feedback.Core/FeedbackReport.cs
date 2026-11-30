@@ -68,9 +68,9 @@ public sealed record FeedbackReport(
 /// <summary>
 /// Posts feedback to its URL as multipart/form-data: the fields of the report and the screenshot as screenshot.png.
 /// </summary>
-/// <param name="url">Where the feedback goes.</param>
+/// <param name="url">Where the feedback goes; without one nothing is sent.</param>
 /// <param name="client">What sends the request, the network unless given.</param>
-public sealed class FeedbackSender(Uri url, HttpClient? client = null)
+public sealed class FeedbackSender(Uri? url, HttpClient? client = null)
 {
     /// <summary>The network, one client for the app, which takes a redirect as the answer.</summary>
     private static readonly HttpClient _network = new(new HttpClientHandler { AllowAutoRedirect = false })
@@ -83,6 +83,10 @@ public sealed class FeedbackSender(Uri url, HttpClient? client = null)
     /// <summary>Whether the URL took it: any 2xx; anything else, a redirect too, is not.</summary>
     public async Task<bool> SendAsync(FeedbackReport report, byte[] screenshot, CancellationToken cancellation = default)
     {
+        if (url is null)
+        {
+            return false;
+        }
         using var form = new MultipartFormDataContent($"smileyface-feedback-{Guid.NewGuid():N}");
         foreach (var (name, value) in report.Fields)
         {

@@ -10,7 +10,7 @@ import { englishTexts, type SmileyfaceFeedbackTexts } from './texts';
 export type Current<T> = T | (() => T);
 
 export interface SmileyfaceFeedbackOptions {
-	/** Where the feedback is posted. */
+	/** Where the feedback is posted. Without one, an empty string, the feedback is there all the same, and sending fails. */
 	url: string | URL;
 	/** The stage of the app, staging unless given. */
 	stage?: string;

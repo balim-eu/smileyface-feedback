@@ -12,13 +12,14 @@ extension View {
     /// the window.
     ///
     /// - Parameters:
-    ///   - url: Where the feedback is posted.
+    ///   - url: Where the feedback is posted. Without one, nil, the feedback
+    ///     is there all the same, and sending it fails.
     ///   - stage: The stage of the app, e.g. staging.
     ///   - route: Where in the app the tester is, if the app tells.
     ///   - user: The signed-in user, if any.
     ///   - texts: What the feedback says, English unless given.
     public func smileyfaceFeedback(
-        url: URL,
+        url: URL?,
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
@@ -31,7 +32,7 @@ extension View {
 
 /// The smiley over the content, and the dialog once it is clicked.
 struct FeedbackHost: ViewModifier {
-    let url: URL
+    let url: URL?
     let stage: String
     let route: (@MainActor () -> String?)?
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?

@@ -16,7 +16,11 @@ import 'package:speech_to_text_platform_interface/speech_to_text_platform_interf
 
 final _url = Uri.parse('https://api.example.com/v1/feedback');
 
-Future<void> _pumpApp(WidgetTester tester, Stream<void> shakes) async {
+Future<void> _pumpApp(
+  WidgetTester tester,
+  Stream<void> shakes, {
+  Uri? url,
+}) async {
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFFFFC93C),
@@ -26,7 +30,7 @@ Future<void> _pumpApp(WidgetTester tester, Stream<void> shakes) async {
             builder(context),
       ),
       builder: (context, child) => SmileyfaceFeedback(
-        url: _url,
+        url: url ?? _url,
         shakes: shakes,
         route: () => '/collections/42',
         user: () => (id: 'user-1', email: 'tester@example.com'),
@@ -224,6 +228,27 @@ void main() {
     expect(find.byType(FeedbackPage), findsOneWidget);
     expect(find.text('It could not be sent. Try again.'), findsOneWidget);
     expect(find.text('Send'), findsOneWidget);
+  });
+
+  testWidgets('without a url it is there all the same, and sending fails', (
+    tester,
+  ) async {
+    var requests = 0;
+    final client = MockClient((request) async {
+      requests++;
+      return http.Response('', 201);
+    });
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream, url: Uri());
+    await _shake(tester, shakes);
+    expect(find.byType(FeedbackPage), findsOneWidget);
+
+    await _send(tester, client);
+
+    expect(requests, 0);
+    expect(find.byType(FeedbackPage), findsOneWidget);
+    expect(find.text('It could not be sent. Try again.'), findsOneWidget);
   });
 
   testWidgets('back closes the feedback, but not while it is sending', (

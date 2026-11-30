@@ -73,6 +73,16 @@ public class FeedbackTests
         Assert.False(await sender.SendAsync(_report, [], TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task WithoutAUrlItIsNotSent()
+    {
+        var server = new Server(HttpStatusCode.Created);
+        using var client = new HttpClient(server);
+        var sender = new FeedbackSender(null, client);
+        Assert.False(await sender.SendAsync(_report, [], TestContext.Current.CancellationToken));
+        Assert.Empty(server.Received);
+    }
+
     /// <summary>The RGB of the pixels of a PNG of <see cref="FeedbackImage"/>, read back.</summary>
     private static (int Width, byte[] Rgb) Decode(byte[] png)
     {

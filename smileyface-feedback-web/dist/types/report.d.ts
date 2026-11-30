@@ -21,6 +21,6 @@ export interface FeedbackReport {
 export declare function reportFields(report: FeedbackReport): [string, string][];
 /**
  * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data; whether it was sent: a 2xx, which a
- * redirect is not.
+ * redirect is not. Without a url it is not sent: fetch would post it to the page.
  */
 export declare function sendFeedback(url: string | URL, report: FeedbackReport, screenshot: Blob): Promise<boolean>;

@@ -8,7 +8,7 @@ plugins {
 
 // The coordinates an app's build depends on, which the library's build stands in for when the app includes it.
 group = "dev.smileyface"
-version = "0.2.0"
+version = "0.2.1"
 
 android {
     namespace = "dev.smileyface.feedback"

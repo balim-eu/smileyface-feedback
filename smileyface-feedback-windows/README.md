@@ -20,13 +20,13 @@ licenses in `licenses/`, in light and dark mode.
 ## Use
 
 An app references `Smileyface.Feedback.csproj` from a clone of the repository
-at its tag, e.g. `git clone --depth 1 --branch 0.2.0
-https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.2.0`,
+at its tag, e.g. `git clone --depth 1 --branch 0.2.1
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.2.1`,
 where testers use it, e.g. in development and staging:
 
 ```xml
 <ItemGroup Condition="'$(Stage)' != 'production'">
-  <ProjectReference Include="..\..\.smileyface-feedback\0.2.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+  <ProjectReference Include="..\..\.smileyface-feedback\0.2.1\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
 </ItemGroup>
 ```
 
