@@ -1,0 +1,94 @@
+# The checks of every package, each on the system it builds on, when it or this workflow changes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      apple: ${{ steps.filter.outputs.apple }}
+      flutter: ${{ steps.filter.outputs.flutter }}
+      windows: ${{ steps.filter.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            android: [smileyface-feedback-android/**, .github/workflows/ci.yml]
+            apple: [smileyface-feedback-ios/**, smileyface-feedback-macos/**, Package.swift, .swift-format, .github/workflows/ci.yml]
+            flutter: [smileyface-feedback-flutter/**, .github/workflows/ci.yml]
+            windows: [smileyface-feedback-windows/**, .github/workflows/ci.yml]
+
+  flutter:
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smileyface-feedback-flutter
+    steps:
+      - uses: actions/checkout@v7
+      - uses: kuhnroyal/flutter-fvm-config-action/setup@v3
+        with:
+          path: smileyface-feedback-flutter/.fvmrc
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smileyface-feedback-android
+    steps:
+      - uses: actions/checkout@v7
+      # Gradle runs on Java 21; the runner has the Android SDK, ANDROID_HOME.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            smileyface-feedback-android/*.gradle.kts
+            smileyface-feedback-android/gradle/libs.versions.toml
+            smileyface-feedback-android/gradle/wrapper/gradle-wrapper.properties
+      - run: ./gradlew spotlessCheck lintDebug testDebugUnitTest
+
+  apple:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift format lint --strict --recursive Package.swift smileyface-feedback-ios smileyface-feedback-macos
+      # macOS's tests run on the Mac, iOS's in the Simulator.
+      - run: swift test
+      - run: >-
+          xcodebuild test -scheme smileyface-feedback-Package -only-testing:SmileyfaceFeedbackIOSTests
+          -destination "platform=iOS Simulator,name=$(xcrun simctl list devices available | grep -m1 -o 'iPhone [^(]*' | sed 's/ *$//')"
+
+  windows:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: smileyface-feedback-windows
+    steps:
+      - uses: actions/checkout@v7
+      # The .NET SDK of global.json.
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: smileyface-feedback-windows/global.json
+      - run: dotnet format Smileyface.Feedback.slnx --verify-no-changes
+      - run: dotnet build Smileyface.Feedback.slnx -warnaserror
+      - run: dotnet test --project tests/Smileyface.Feedback.Core.Tests

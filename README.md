@@ -36,3 +36,9 @@ One `POST` to the feedback URL, query included, as `multipart/form-data`:
 Any 2xx is sent; anything else, redirects too, keeps the feedback open, and
 the tester can send again. There is no auth header: put a secret into the
 URL, e.g. `?token=…`. On the web, answer with `Access-Control-Allow-Origin`.
+
+## Checks
+
+Each package has its checks in its README; [CI](.github/workflows/ci.yml) runs
+them on the system it builds on when the package changes, the Windows one on
+Windows.
