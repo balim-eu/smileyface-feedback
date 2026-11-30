@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Smileyface.Feedback/Smileyface.Feedback.csproj">
+      <Platform Solution="*|Any CPU" Project="x64" />
+    </Project>
+    <Project Path="src/Smileyface.Feedback.Core/Smileyface.Feedback.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Smileyface.Feedback.Core.Tests/Smileyface.Feedback.Core.Tests.csproj" />
+  </Folder>
+</Solution>

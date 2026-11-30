@@ -11,6 +11,7 @@ sends the same feedback.
 | [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter                  | a shake on phones and tablets, the smiley on desktops and the web |
 | [smileyface-feedback-ios](smileyface-feedback-ios)         | iOS and iPadOS, SwiftUI  | a shake                                                           |
 | [smileyface-feedback-macos](smileyface-feedback-macos)     | macOS, SwiftUI           | the smiley                                                        |
+| [smileyface-feedback-windows](smileyface-feedback-windows) | Windows, WinUI 3         | the smiley                                                        |
 
 The Swift packages are products of the [Package.swift](Package.swift) at the
 root, which SwiftPM needs there.

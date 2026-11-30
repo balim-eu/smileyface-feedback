@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the feedback does apart from its windows: the report and sending it, the screenshot with its lines as a
+       PNG, and where the smiley and the dialog go, on every platform .NET runs on, so its tests run on a Mac or Linux
+       too. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Smileyface.Feedback.Core.Tests" />
+  </ItemGroup>
+
+</Project>

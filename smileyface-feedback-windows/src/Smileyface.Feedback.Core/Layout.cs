@@ -1,0 +1,62 @@
+namespace Smileyface.Feedback;
+
+/// <summary>
+/// Where the smiley is in a window: its center at <paramref name="X"/>, <paramref name="Y"/>, from 0 to 1 of the room
+/// it has inside the margins, so it stays in its corner when the window changes size. The bottom right at first.
+/// </summary>
+public readonly record struct SmileyPlace(double X = 1, double Y = 1)
+{
+    public const double Diameter = 48;
+    public const double Margin = 20;
+
+    public SmileyPlace() : this(1, 1)
+    {
+    }
+
+    /// <summary>The center of the smiley in a window of <paramref name="width"/> by <paramref name="height"/>.</summary>
+    public (double X, double Y) Center(double width, double height)
+    {
+        var (left, top, roomWidth, roomHeight) = Room(width, height);
+        return (left + X * roomWidth, top + Y * roomHeight);
+    }
+
+    /// <summary>The place with its center as near to <paramref name="x"/>, <paramref name="y"/> as the window lets it.</summary>
+    public static SmileyPlace Near(double x, double y, double width, double height)
+    {
+        var (left, top, roomWidth, roomHeight) = Room(width, height);
+        static double Part(double value, double start, double length) =>
+            length <= 0 ? 0 : Math.Clamp((value - start) / length, 0, 1);
+        return new SmileyPlace(Part(x, left, roomWidth), Part(y, top, roomHeight));
+    }
+
+    private static (double Left, double Top, double Width, double Height) Room(double width, double height)
+    {
+        const double inset = Margin + Diameter / 2;
+        return (inset, inset, Math.Max(0, width - 2 * inset), Math.Max(0, height - 2 * inset));
+    }
+}
+
+/// <summary>
+/// The sizes of the dialog in a window of <c>width</c> by <c>height</c> for a screenshot of <c>ratio</c>: the
+/// screenshot beside the message from a width of 760 on, the message below it otherwise, as large as the window lets
+/// it be.
+/// </summary>
+public sealed record DialogLayout(double Card, bool Wide, double ScreenshotWidth, double ScreenshotHeight)
+{
+    public const double ComposerWidth = 300;
+    public const double Padding = 24;
+
+    public static DialogLayout Of(double width, double height, double ratio)
+    {
+        var card = Math.Clamp(width - 64, 0, 1040);
+        var wide = card >= 760;
+        var room = Math.Clamp(height - 64, 0, 760);
+        // The header, the inks, the footer, their gaps and the padding.
+        const double chrome = 40 + 16 + 14 + 44 + 16 + 44 + 2 * Padding;
+        var roomWidth = Math.Max(0, card - 2 * Padding - (wide ? 24 + ComposerWidth : 0));
+        var roomHeight = Math.Max(0, room - chrome - (wide ? 0 : 14 + 120));
+        ratio = Math.Max(ratio, 0.01);
+        var screenshotWidth = Math.Floor(Math.Min(roomWidth, roomHeight * ratio));
+        return new DialogLayout(card, wide, screenshotWidth, Math.Floor(screenshotWidth / ratio));
+    }
+}

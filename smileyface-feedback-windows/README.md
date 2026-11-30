@@ -1,0 +1,74 @@
+# Smileyface.Feedback
+
+The feedback of testers for Windows apps in WinUI 3, native: a smiley is always
+over the window, pulsing and twinkling now and then. The tester drags it
+anywhere in the window; a click zooms a screenshot of the window into a dialog
+in its middle, with the screenshot to draw on beside the message, typed or
+dictated. Escape or a click beside it closes it, Ctrl+Enter sends both to the
+feedback URL.
+
+It looks like smileyface.dev, apart from the app's theme: ink, cream and
+yellow, Bricolage Grotesque and Figtree, which the library brings with their
+licenses in `licenses/`, in light and dark mode.
+
+| Project                                | What it is                                                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/Smileyface.Feedback`              | the smiley and the dialog, WinUI 3 in code without XAML pages, which builds on Windows                                                    |
+| `src/Smileyface.Feedback.Core`         | the report and sending it, the screenshot with its lines as a PNG, and where the smiley and the dialog go, on every platform .NET runs on |
+| `tests/Smileyface.Feedback.Core.Tests` | the tests of the Core, xUnit v3                                                                                                           |
+
+## Use
+
+An app references `Smileyface.Feedback.csproj` from a clone of the repository
+at its tag, e.g. `git clone --depth 1 --branch 0.2.0
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.2.0`,
+where testers use it, e.g. in development and staging:
+
+```xml
+<ItemGroup Condition="'$(Stage)' != 'production'">
+  <ProjectReference Include="..\..\.smileyface-feedback\0.2.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+</ItemGroup>
+```
+
+and attaches it to the window once it has its content:
+
+```csharp
+using Smileyface.Feedback;
+
+var window = new MainWindow();
+SmileyfaceFeedback.Attach(window, new SmileyfaceFeedbackOptions
+{
+    Url = new Uri("https://feedback.example.com/shop"),
+    Stage = "staging",
+    Route = () => navigation.Route,
+    User = () => session.User is { } user ? new SmileyfaceFeedbackUser(user.Id, user.Email) : null,
+});
+window.Activate();
+```
+
+| Option  | Default                                                                     |
+| ------- | --------------------------------------------------------------------------- |
+| `Url`   | required: where the feedback is posted                                      |
+| `Stage` | `staging`                                                                   |
+| `Route` | none: where in the app the tester is                                        |
+| `User`  | none: the signed-in user                                                    |
+| `Texts` | English: `new SmileyfaceFeedbackTexts { Title = …, Send = … }` to translate |
+
+It posts what every package of smileyface-feedback posts, with `platform`
+`windows`: see [the repository's README](../README.md). Dictation needs the
+microphone, `<DeviceCapability Name="microphone" />` in `Package.appxmanifest`
+of a packaged app, and online speech recognition in the privacy settings of
+Windows.
+
+## Verify
+
+```sh
+dotnet format Smileyface.Feedback.slnx --verify-no-changes
+dotnet build Smileyface.Feedback.slnx -warnaserror   # on Windows
+dotnet test --project tests/Smileyface.Feedback.Core.Tests
+```
+
+On a Mac or Linux the Core builds and tests as everywhere; the WinUI project
+compiles with `EnableWindowsTargeting=true dotnet build
+src/Smileyface.Feedback/Smileyface.Feedback.csproj -p:Platform=x64
+-p:AppxGeneratePriEnabled=false`, which skips the resources only Windows makes.

@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "Smileyface.Feedback.slnx",
+    "projects": [
+      "src/Smileyface.Feedback.Core/Smileyface.Feedback.Core.csproj",
+      "tests/Smileyface.Feedback.Core.Tests/Smileyface.Feedback.Core.Tests.csproj"
+    ]
+  }
+}
