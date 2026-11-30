@@ -7,6 +7,13 @@ in its middle, with the screenshot to draw on beside the message, typed or
 dictated. Escape or a click beside it closes it, ⌘-Return sends both to the
 feedback URL.
 
+As the app opens, an intro in the middle of the window, over the dimmed app,
+says what the smiley does, with "Don't show again" and Got it: once each time
+the app starts, until the tester ticks it. Where the tester drags the smiley
+stays for the next time; away from its corner, a button beside it puts it back.
+Beside the screenshot the message is as high as it, with the microphone and what
+went wrong or that it listens at its foot.
+
 It looks like smileyface.dev, apart from the app's look: ink, cream and
 yellow, Bricolage Grotesque and Figtree, which the package brings with their
 licenses, in light and dark mode.
@@ -20,7 +27,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.2.1
+    from: 0.3.0
 targets:
   Shop:
     dependencies:
@@ -52,6 +59,7 @@ WindowGroup {
 | `route`   | none: where in the app the tester is                               |
 | `user`    | none: the signed-in user                                           |
 | `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
+| `intro`   | true: the intro as the app opens; false leaves it out              |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `macos`: see [the repository's README](../README.md).

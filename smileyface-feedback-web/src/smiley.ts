@@ -1,3 +1,4 @@
+import { corner, isCorner, readPosition, writePosition, type Position } from './store';
 import type { SmileyfaceFeedbackTexts } from './texts';
 
 /** The diameter of the smiley. */
@@ -15,23 +16,29 @@ const canvasSize = 96;
 /** How far the pointer goes before a press becomes a drag. */
 const slop = 3;
 
+/** The diameter of the button beside the smiley that puts it back into its corner, and the gap between them. */
+const resetSize = 28;
+const resetGap = 6;
+
 const accent = '#FFC93C';
 const onAccent = '#141414';
 
 /**
  * The smiley, always over the app: it pulses and twinkles, the tester drags it anywhere in the window, and a click,
- * Enter or Space opens the feedback.
+ * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a button
+ * beside it puts it back.
  */
 export class Smiley {
 	private readonly element: HTMLElement;
 	private readonly button: HTMLButtonElement;
 	private readonly canvas: HTMLCanvasElement;
 	private readonly label: HTMLElement;
+	private readonly resetButton: HTMLButtonElement;
 	private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	private readonly start = performance.now();
 
-	/** Where the smiley is, from 0 to 1 of the room it has: the bottom right at first. */
-	private at = { x: 1, y: 1 };
+	/** Where the smiley is, from 0 to 1 of the room it has: where the tester put it, else the bottom right. */
+	private at: Position = readPosition();
 	private hovered = false;
 	private focused = false;
 	private dragging = false;
@@ -58,7 +65,11 @@ export class Smiley {
 		this.canvas = document.createElement('canvas');
 		this.canvas.setAttribute('aria-hidden', 'true');
 		this.button.append(this.canvas);
-		this.element.append(this.label, this.button);
+		this.resetButton = document.createElement('button');
+		this.resetButton.type = 'button';
+		this.resetButton.className = 'reset';
+		this.resetButton.append(cornerIcon());
+		this.element.append(this.label, this.resetButton, this.button);
 		root.append(this.element);
 		this.setTexts(texts);
 
@@ -71,6 +82,8 @@ export class Smiley {
 		this.button.addEventListener('pointerleave', this.onPointerLeave);
 		this.button.addEventListener('focus', this.onFocusChange);
 		this.button.addEventListener('blur', this.onFocusChange);
+		this.resetButton.addEventListener('click', this.reset);
+		this.button.addEventListener('transitionend', this.onReturned);
 		window.addEventListener('resize', this.place);
 		this.motion.addEventListener('change', this.animate);
 		this.place();
@@ -80,6 +93,14 @@ export class Smiley {
 	setTexts(texts: SmileyfaceFeedbackTexts): void {
 		this.label.textContent = texts.title;
 		this.button.setAttribute('aria-label', texts.open);
+		this.resetButton.setAttribute('aria-label', texts.reset);
+		this.resetButton.title = texts.reset;
+	}
+
+	/** Where the smiley is in the window, its top left, as it is drawn without being lifted. */
+	private topLeft(): { left: number; top: number } {
+		const room = this.room();
+		return { left: margin + this.at.x * room.width, top: margin + this.at.y * room.height };
 	}
 
 	show(): void {
@@ -114,17 +135,25 @@ export class Smiley {
 		};
 	}
 
-	/** Puts the smiley where it is in the window, and its label beside it, toward the middle. */
+	/**
+	 * Puts the smiley where it is in the window and, toward the middle of the window, the button that puts it back
+	 * beside it, away from its corner, and its label beyond.
+	 */
 	private readonly place = (): void => {
-		const room = this.room();
-		const left = margin + this.at.x * room.width;
-		const top = margin + this.at.y * room.height;
+		const { left, top } = this.topLeft();
 		const onRight = left + size / 2 > window.innerWidth / 2;
+		const away = !isCorner(this.at);
 		this.button.style.left = `${left}px`;
 		this.button.style.top = `${top}px`;
+		this.resetButton.hidden = !away;
+		this.resetButton.style.top = `${top + (size - resetSize) / 2}px`;
+		this.resetButton.style.left = onRight
+			? `${left - resetGap - resetSize}px`
+			: `${left + size + resetGap}px`;
+		const gap = 10 + (away ? resetGap + resetSize : 0);
 		this.label.style.top = `${top + size / 2}px`;
-		this.label.style.left = onRight ? '' : `${left + size + 10}px`;
-		this.label.style.right = onRight ? `${window.innerWidth - left + 10}px` : '';
+		this.label.style.left = onRight ? '' : `${left + size + gap}px`;
+		this.label.style.right = onRight ? `${window.innerWidth - left + gap}px` : '';
 		this.restyle();
 	};
 
@@ -133,7 +162,23 @@ export class Smiley {
 		const lifted = this.hovered || this.focused;
 		this.button.dataset.state = this.dragging ? 'dragging' : lifted ? 'lifted' : '';
 		this.label.classList.toggle('shown', lifted && !this.dragging);
+		this.resetButton.classList.toggle('dragging', this.dragging);
 	}
+
+	/** Puts the smiley back into its corner, gliding there, and forgets where it was. */
+	private readonly reset = (): void => {
+		this.at = corner;
+		writePosition(corner);
+		if (!this.motion.matches) this.button.classList.add('returning');
+		this.place();
+		this.focus();
+	};
+
+	private readonly onReturned = (event: TransitionEvent): void => {
+		if (event.propertyName === 'top' || event.propertyName === 'left') {
+			this.button.classList.remove('returning');
+		}
+	};
 
 	private readonly onClick = (event: MouseEvent): void => {
 		// A click of the keyboard has no detail, and no drag before it.
@@ -182,8 +227,9 @@ export class Smiley {
 	private readonly onPointerEnd = (event: PointerEvent): void => {
 		if (this.grab?.pointer !== event.pointerId) return;
 		this.grab = null;
+		if (this.dragging) writePosition(this.at);
 		this.dragging = false;
-		this.restyle();
+		this.place();
 	};
 
 	private readonly onPointerEnter = (event: PointerEvent): void => {
@@ -335,4 +381,27 @@ function paintSparkle(
 	context.lineWidth = 1.2;
 	context.lineJoin = 'round';
 	context.stroke();
+}
+
+/** An arrow into the bottom right corner, the icon of the button that puts the smiley back. */
+function cornerIcon(): SVGSVGElement {
+	const namespace = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(namespace, 'svg');
+	for (const [key, value] of Object.entries({
+		viewBox: '0 0 16 16',
+		fill: 'none',
+		stroke: 'currentColor',
+		'stroke-width': '1.8',
+		'stroke-linecap': 'round',
+		'stroke-linejoin': 'round',
+		'aria-hidden': 'true'
+	})) {
+		svg.setAttribute(key, value);
+	}
+	for (const d of ['M4 4L11 11', 'M11 5.5V11H5.5', 'M14 2V14H2']) {
+		const path = document.createElementNS(namespace, 'path');
+		path.setAttribute('d', d);
+		svg.append(path);
+	}
+	return svg;
 }

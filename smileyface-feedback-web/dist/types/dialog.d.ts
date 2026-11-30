@@ -42,6 +42,7 @@ export declare class FeedbackDialog {
     private readonly inkButtons;
     private readonly undoButton;
     private readonly composer;
+    private readonly field;
     private readonly note;
     private readonly textarea;
     private readonly mic;
@@ -73,13 +74,15 @@ export declare class FeedbackDialog {
     private pointOf;
     private readonly onInkDown;
     private readonly onInkMove;
-    /** Shows the state: what can be pressed, the ink, the note above the message, the label of Send. */
+    /** Shows the state: what can be pressed, the ink, the note under the message, the label of Send. */
     private render;
     /**
      * Sizes the screenshot to the room the dialog has in the window: beside the message from a content width of 760,
-     * else above it, as big as fits without changing its proportions.
+     * the message as high as the screenshot, else above it; as big as fits without changing its proportions.
      */
     private readonly layout;
+    /** Lets the message fill the field, scrolling when it is longer. */
+    private fill;
     /** Makes the message as high as its text, from [min] to [max] lines, scrolling beyond. */
     private grow;
     /** Draws the lines on the screenshot at the resolution of the screen. */

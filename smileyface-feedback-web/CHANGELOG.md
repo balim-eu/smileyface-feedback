@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- The intro as the page opens, a dialog in the middle of the window over the dimmed page: what the smiley does, "Don't show again" and Got it. Once a session of the tab until it is ticked; Got it, Escape, a click beside it and the feedback opening close it; `intro: false` leaves it out.
+- The smiley stays where the tester puts it, on the next pages too; away from its corner, a button beside it puts it back.
+- Beside the screenshot the message is as high as it, with the microphone and what went wrong or that it listens at its foot and a ring of focus.
+- Texts: `reset`, `smileyTitle`, `smileyBody`, `dontShowAgain` and `gotIt`.
+
 ## 0.2.1
 
 - Without a `url`, an empty one, the feedback is there all the same, and sending it fails: it posted to the page before.

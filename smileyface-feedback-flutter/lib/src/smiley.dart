@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:smileyface_feedback/src/palette.dart';
+import 'package:smileyface_feedback/src/store.dart';
 import 'package:smileyface_feedback/src/texts.dart';
 
 /// The diameter of the smiley.
@@ -14,15 +15,33 @@ const _margin = 20.0;
 /// One round of the smiley: a pulse, its sparkles twinkling, a blink.
 const _period = Duration(milliseconds: 4200);
 
+/// The diameter of the button beside the smiley that puts it back into its
+/// corner, and the gap between them.
+const _resetSize = 28.0;
+const _resetGap = 6.0;
+
 /// The smiley of desktops and the web, always over the app: it pulses and
 /// twinkles, the tester drags it anywhere in the window, and a click opens
-/// the feedback.
+/// the feedback. Away from its corner, a button beside it puts it back.
 class FeedbackSmiley extends StatefulWidget {
-  const new({required this.texts, required this.onOpen, super.key});
+  const new({
+    required this.texts,
+    required this.onOpen,
+    this.at = corner,
+    this.onMoved,
+    super.key,
+  });
 
   final SmileyfaceFeedbackTexts texts;
 
   final VoidCallback onOpen;
+
+  /// Where the smiley starts, from 0 to 1 of the room it has.
+  final Offset at;
+
+  /// Called with where the tester put the smiley, or the corner it went back
+  /// to.
+  final ValueChanged<Offset>? onMoved;
 
   @override
   State<FeedbackSmiley> createState() => _FeedbackSmileyState();
@@ -32,9 +51,12 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
     with SingleTickerProviderStateMixin {
   late final _round = AnimationController(vsync: this, duration: _period);
 
-  /// Where the smiley is, from 0 to 1 of the room it has: the bottom right
-  /// at first, and where the tester put it when the window changes size.
-  var _at = const Offset(1, 1);
+  /// Where the smiley is, from 0 to 1 of the room it has: where the tester
+  /// put it, also when the window changes size, else the bottom right.
+  late var _at = widget.at;
+
+  /// Whether the smiley glides back into its corner.
+  var _returning = false;
 
   var _hovered = false;
 
@@ -59,9 +81,25 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
   }
 
   @override
+  void didUpdateWidget(FeedbackSmiley oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Where the tester put it, once that is known, unless it is in their hand.
+    if (widget.at != oldWidget.at && !_dragging) _at = widget.at;
+  }
+
+  @override
   void dispose() {
     _round.dispose();
     super.dispose();
+  }
+
+  /// Puts the smiley back into its corner, gliding there.
+  void _reset() {
+    setState(() {
+      _returning = !MediaQuery.disableAnimationsOf(context);
+      _at = corner;
+    });
+    widget.onMoved?.call(corner);
   }
 
   @override
@@ -77,6 +115,8 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
         final left = _margin + _at.dx * room.width;
         final top = _margin + _at.dy * room.height;
         final onRight = left + _size / 2 > constraints.maxWidth / 2;
+        final away = _at != corner;
+        final labelGap = 10 + (away ? _resetGap + _resetSize : 0);
 
         /// Puts the smiley under the pointer at [global], held where it
         /// was grabbed.
@@ -97,10 +137,22 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
 
         return Stack(
           children: [
+            if (away && !_dragging && !_returning)
+              Positioned(
+                top: top + (_size - _resetSize) / 2,
+                left: onRight
+                    ? left - _resetGap - _resetSize
+                    : left + _size + _resetGap,
+                child: _ResetButton(
+                  label: widget.texts.reset,
+                  palette: palette,
+                  onTap: _reset,
+                ),
+              ),
             Positioned(
               top: top + _size / 2 - 15,
-              left: onRight ? null : left + _size + 10,
-              right: onRight ? constraints.maxWidth - left + 10 : null,
+              left: onRight ? null : left + _size + labelGap,
+              right: onRight ? constraints.maxWidth - left + labelGap : null,
               child: IgnorePointer(
                 child: AnimatedOpacity(
                   opacity: (_hovered || _focused) && !_dragging ? 1 : 0,
@@ -109,7 +161,16 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
                 ),
               ),
             ),
-            Positioned(
+            AnimatedPositioned(
+              duration: _returning
+                  ? const Duration(milliseconds: 360)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              // Only the glide back ends: a move without one ends within
+              // the build that made it.
+              onEnd: _returning
+                  ? () => setState(() => _returning = false)
+                  : null,
               left: left,
               top: top,
               width: _size,
@@ -144,7 +205,10 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
                         _grab = details.localPosition;
                       }),
                       onPanUpdate: (details) => move(details.globalPosition),
-                      onPanEnd: (_) => setState(() => _dragging = false),
+                      onPanEnd: (_) {
+                        setState(() => _dragging = false);
+                        widget.onMoved?.call(_at);
+                      },
                       onPanCancel: () => setState(() => _dragging = false),
                       child: AnimatedScale(
                         scale: _dragging
@@ -176,6 +240,93 @@ class _FeedbackSmileyState extends State<FeedbackSmiley>
       },
     );
   }
+}
+
+/// Beside the smiley away from its corner: puts it back.
+class _ResetButton extends StatelessWidget {
+  const new({required this.label, required this.palette, required this.onTap});
+
+  final String label;
+
+  final FeedbackPalette palette;
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            width: _resetSize,
+            height: _resetSize,
+            decoration: BoxDecoration(
+              color: palette.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.line),
+              boxShadow: [
+                BoxShadow(
+                  color: palette.shadow,
+                  offset: const Offset(0, 2),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: Center(
+              child: CustomPaint(
+                size: const Size.square(14),
+                painter: _CornerPainter(palette.text),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An arrow into the bottom right corner.
+class _CornerPainter extends CustomPainter {
+  new(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 16;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..drawLine(Offset(4 * s, 4 * s), Offset(11 * s, 11 * s), paint)
+      ..drawPath(
+        Path()
+          ..moveTo(11 * s, 5.5 * s)
+          ..lineTo(11 * s, 11 * s)
+          ..lineTo(5.5 * s, 11 * s),
+        paint,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(14 * s, 2 * s)
+          ..lineTo(14 * s, 14 * s)
+          ..lineTo(2 * s, 14 * s),
+        paint,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_CornerPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _Label extends StatelessWidget {

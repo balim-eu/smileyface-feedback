@@ -1,6 +1,6 @@
 name: smileyface_feedback
 description: "Feedback from testers on what the app shows: shake the device, draw on the screenshot, write or dictate what should be different and send both to a feedback URL."
-version: 0.2.1
+version: 0.3.0
 publish_to: none
 repository: https://github.com/balim-eu/smileyface-feedback/tree/main/smileyface-feedback-flutter
 
@@ -14,12 +14,14 @@ dependencies:
   http: ^1.6.0
   package_info_plus: ^10.2.2
   sensors_plus: ^6.1.2
+  shared_preferences: ^2.5.3
   speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   plugin_platform_interface: ^2.1.8
+  shared_preferences_platform_interface: ^2.4.2
   speech_to_text_platform_interface: ^2.5.0
   very_good_analysis: ^11.0.0
 

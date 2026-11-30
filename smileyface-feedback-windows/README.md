@@ -7,6 +7,13 @@ in its middle, with the screenshot to draw on beside the message, typed or
 dictated. Escape or a click beside it closes it, Ctrl+Enter sends both to the
 feedback URL.
 
+As the app opens, an intro in the middle of the window, over the dimmed app,
+says what the smiley does, with "Don't show again" and Got it: once each time
+the app starts, until the tester ticks it. Where the tester drags the smiley
+stays for the next time; away from its corner, a button beside it puts it back.
+Beside the screenshot the message is as high as it, with the microphone and what
+went wrong or that it listens at its foot.
+
 It looks like smileyface.dev, apart from the app's theme: ink, cream and
 yellow, Bricolage Grotesque and Figtree, which the library brings with their
 licenses in `licenses/`, in light and dark mode.
@@ -20,13 +27,13 @@ licenses in `licenses/`, in light and dark mode.
 ## Use
 
 An app references `Smileyface.Feedback.csproj` from a clone of the repository
-at its tag, e.g. `git clone --depth 1 --branch 0.2.1
-https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.2.1`,
+at its tag, e.g. `git clone --depth 1 --branch 0.3.0
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.3.0`,
 where testers use it, e.g. in development and staging:
 
 ```xml
 <ItemGroup Condition="'$(Stage)' != 'production'">
-  <ProjectReference Include="..\..\.smileyface-feedback\0.2.1\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+  <ProjectReference Include="..\..\.smileyface-feedback\0.3.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
 </ItemGroup>
 ```
 
@@ -53,6 +60,7 @@ window.Activate();
 | `Route` | none: where in the app the tester is                                        |
 | `User`  | none: the signed-in user                                                    |
 | `Texts` | English: `new SmileyfaceFeedbackTexts { Title = …, Send = … }` to translate |
+| `Intro` | true: the intro as the app opens; false leaves it out                       |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `windows`: see [the repository's README](../README.md). Dictation needs the

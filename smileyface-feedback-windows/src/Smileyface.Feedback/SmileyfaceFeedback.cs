@@ -21,6 +21,12 @@ public sealed class SmileyfaceFeedbackOptions
 
     /// <summary>What the feedback says, English unless given.</summary>
     public SmileyfaceFeedbackTexts Texts { get; init; } = new();
+
+    /// <summary>
+    /// Whether the intro shows beside the smiley as the app opens, once each time it starts, until the tester ticks
+    /// "Don't show again".
+    /// </summary>
+    public bool Intro { get; init; } = true;
 }
 
 /// <summary>Lets testers send feedback on what a window shows.</summary>

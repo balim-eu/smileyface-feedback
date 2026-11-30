@@ -322,9 +322,8 @@ struct SendButtonStyle: ButtonStyle {
             .foregroundStyle(palette.onAccent)
             .padding(.horizontal, 16)
             .padding(.vertical, 7)
-            .background(
-                Capsule().fill(fill).strokeBorder(palette.dark ? fill : palette.text, lineWidth: 2)
-            )
+            .background(Capsule().fill(fill))
+            .overlay(Capsule().strokeBorder(palette.dark ? fill : palette.text, lineWidth: 2))
             .opacity(enabled ? 1 : 0.45)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)

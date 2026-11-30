@@ -8,9 +8,16 @@ const url = 'https://feedback.example.com/shop?token=secret';
 
 let feedback: SmileyfaceFeedback | null = null;
 
+/** The feedback on the page, without its intro unless [options] want it. */
 function attach(options: Partial<SmileyfaceFeedbackOptions> = {}): SmileyfaceFeedback {
-	feedback = attachFeedback({ url, ...options });
+	feedback = attachFeedback({ url, intro: false, ...options });
 	return feedback;
+}
+
+/** The page anew, e.g. the next page of a site: the feedback attached again. */
+function reattach(options: Partial<SmileyfaceFeedbackOptions> = {}): SmileyfaceFeedback {
+	feedback?.detach();
+	return attach(options);
 }
 
 /** The shadow root of the feedback. */
@@ -57,6 +64,8 @@ function pixel(canvas: HTMLCanvasElement, x: number, y: number): number[] {
 }
 
 beforeEach(async () => {
+	localStorage.clear();
+	sessionStorage.clear();
 	await page.viewport(1280, 800);
 	document.documentElement.lang = 'de-DE';
 	document.body.style.margin = '0';
@@ -104,11 +113,95 @@ describe('the smiley', () => {
 		expect(smiley().getBoundingClientRect().left).toBeLessThan(205 - 24);
 	});
 
+	test('stays where the tester put it on the next page, and goes back into its corner', async () => {
+		attach();
+		expect(find('.reset').hidden).toBe(true);
+		const target = document.createElement('div');
+		target.style.cssText = 'position: fixed; left: 300px; top: 200px; width: 10px; height: 10px';
+		document.body.append(target);
+		await userEvent.dragAndDrop(page.elementLocator(smiley()), page.elementLocator(target));
+		expect(find('.reset').hidden).toBe(false);
+		expect(find('.reset').getAttribute('aria-label')).toBe('Back to the corner');
+		expect(find('.reset').getBoundingClientRect().left).toBeGreaterThan(
+			smiley().getBoundingClientRect().right
+		);
+
+		reattach();
+		const box = smiley().getBoundingClientRect();
+		expect(box.left + box.width / 2).toBeCloseTo(305, 0);
+		await userEvent.click(page.elementLocator(find('.reset')));
+		await expect
+			.poll(() => {
+				const corner = smiley().getBoundingClientRect();
+				return [corner.right, corner.bottom];
+			})
+			.toEqual([1260, 780]);
+		expect(find('.reset').hidden).toBe(true);
+
+		reattach();
+		expect(smiley().getBoundingClientRect().right).toBe(1260);
+	});
+
 	test('opens the feedback with Enter', async () => {
 		attach();
 		smiley().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => dialog()?.open ?? false, { timeout: 5000 }).toBe(true);
+	});
+});
+
+describe('the intro', () => {
+	const intro = () => root().querySelector<HTMLElement>('.intro');
+
+	test('shows in the middle of the window as the page opens, once a session', async () => {
+		attach({ intro: true });
+		expect(intro()?.querySelector('.intro-title')?.textContent).toBe('Feedback, one click away');
+		expect(intro()?.getAttribute('aria-modal')).toBe('true');
+		expect(find('.got-it').textContent).toBe('Got it');
+		expect(find('.check').textContent).toBe("Don't show again");
+		expect(root().activeElement).toBe(find('.got-it'));
+		await expect
+			.poll(() => {
+				const card = intro()!.getBoundingClientRect();
+				return [Math.round(card.left + card.width / 2), Math.round(card.top + card.height / 2)];
+			})
+			.toEqual([640, 400]);
+
+		await userEvent.click(page.elementLocator(find('.got-it')));
+		expect(intro()).toBeNull();
+		reattach({ intro: true });
+		expect(intro(), 'the same session').toBeNull();
+		sessionStorage.clear();
+		reattach({ intro: true });
+		expect(intro(), 'a new session').not.toBeNull();
+	});
+
+	test("never shows again once the tester ticks Don't show again", async () => {
+		attach({ intro: true });
+		await userEvent.click(page.elementLocator(find('.check input')));
+		await userEvent.click(page.elementLocator(find('.got-it')));
+		sessionStorage.clear();
+		reattach({ intro: true });
+		expect(intro()).toBeNull();
+	});
+
+	test('goes with Escape and a click beside it, and when the feedback opens', async () => {
+		attach({ intro: true });
+		await userEvent.keyboard('{Escape}');
+		expect(intro()).toBeNull();
+
+		sessionStorage.clear();
+		reattach({ intro: true });
+		await userEvent.click(page.elementLocator(find('.intro-layer')), {
+			position: { x: 10, y: 10 }
+		});
+		expect(intro()).toBeNull();
+
+		sessionStorage.clear();
+		reattach({ intro: true });
+		await feedback!.open();
+		expect(intro()).toBeNull();
+		await expect.poll(() => dialog()?.open ?? false).toBe(true);
 	});
 });
 
@@ -182,6 +275,16 @@ describe('the dialog', () => {
 		const frame = find('.frame').getBoundingClientRect();
 		expect(frame.width / frame.height).toBeCloseTo(1280 / 800, 2);
 		expect(find('.composer').getBoundingClientRect().left).toBeGreaterThan(frame.right);
+		// Beside it, the message is as high as the screenshot, the microphone in it.
+		await expect
+			.poll(() =>
+				Math.round(
+					find('.field').getBoundingClientRect().top - find('.frame').getBoundingClientRect().top
+				)
+			)
+			.toBe(0);
+		expect(find('.field').offsetHeight).toBeCloseTo(find('.frame').offsetHeight, 0);
+		expect(find('.field').contains(find('.mic'))).toBe(true);
 
 		await page.viewport(600, 900);
 		await expect.poll(() => find('.body').classList.contains('wide')).toBe(false);

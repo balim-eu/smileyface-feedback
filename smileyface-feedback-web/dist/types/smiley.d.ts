@@ -1,7 +1,8 @@
 import type { SmileyfaceFeedbackTexts } from './texts';
 /**
  * The smiley, always over the app: it pulses and twinkles, the tester drags it anywhere in the window, and a click,
- * Enter or Space opens the feedback.
+ * Enter or Space opens the feedback. Where the tester puts it stays for the next pages; away from its corner, a button
+ * beside it puts it back.
  */
 export declare class Smiley {
     private readonly onOpen;
@@ -9,9 +10,10 @@ export declare class Smiley {
     private readonly button;
     private readonly canvas;
     private readonly label;
+    private readonly resetButton;
     private readonly motion;
     private readonly start;
-    /** Where the smiley is, from 0 to 1 of the room it has: the bottom right at first. */
+    /** Where the smiley is, from 0 to 1 of the room it has: where the tester put it, else the bottom right. */
     private at;
     private hovered;
     private focused;
@@ -23,6 +25,8 @@ export declare class Smiley {
     private frame;
     constructor(root: ShadowRoot, texts: SmileyfaceFeedbackTexts, onOpen: () => void);
     setTexts(texts: SmileyfaceFeedbackTexts): void;
+    /** Where the smiley is in the window, its top left, as it is drawn without being lifted. */
+    private topLeft;
     show(): void;
     /** Takes the smiley out of the window, e.g. while the feedback is open. */
     hide(): void;
@@ -30,10 +34,16 @@ export declare class Smiley {
     destroy(): void;
     /** The room the smiley moves in, the window without the margins and the smiley itself. */
     private room;
-    /** Puts the smiley where it is in the window, and its label beside it, toward the middle. */
+    /**
+     * Puts the smiley where it is in the window and, toward the middle of the window, the button that puts it back
+     * beside it, away from its corner, and its label beyond.
+     */
     private readonly place;
     /** The scale and the label of the pointer on it, the keyboard's focus or a drag. */
     private restyle;
+    /** Puts the smiley back into its corner, gliding there, and forgets where it was. */
+    private readonly reset;
+    private readonly onReturned;
     private readonly onClick;
     private readonly onPointerDown;
     private readonly onPointerMove;

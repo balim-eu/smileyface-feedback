@@ -11,9 +11,11 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
+import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
 import 'package:smileyface_feedback/src/palette.dart';
 import 'package:smileyface_feedback/src/smiley.dart';
+import 'package:smileyface_feedback/src/store.dart';
 import 'package:smileyface_feedback/src/texts.dart';
 
 /// The signed-in user the feedback names.
@@ -38,6 +40,7 @@ class SmileyfaceFeedback extends StatefulWidget {
     this.user,
     this.texts = const SmileyfaceFeedbackTexts(),
     this.shakes,
+    this.intro = true,
     super.key,
   });
 
@@ -64,6 +67,17 @@ class SmileyfaceFeedback extends StatefulWidget {
   /// iOS unless given.
   final Stream<void>? shakes;
 
+  /// Whether the intro shows as the app opens, a dialog in the middle of the
+  /// window, once each time it starts, until the tester ticks "Don't show
+  /// again": to shake the device on phones and tablets, to click the smiley
+  /// on desktops and the web.
+  final bool intro;
+
+  /// The intro as if the app just started, for tests: it shows once each time
+  /// the app starts.
+  @visibleForTesting
+  static void resetIntro() => FeedbackStore.resetLaunch();
+
   @override
   State<SmileyfaceFeedback> createState() => _SmileyfaceFeedbackState();
 }
@@ -76,10 +90,51 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
   /// Whether the feedback is open, which hides the smiley.
   var _open = false;
 
+  /// What the feedback keeps on the device, once it is loaded: the smiley
+  /// waits for it, for where the tester put it, a moment at most, and the
+  /// intro, for "Don't show again".
+  FeedbackStore? _store;
+
+  /// Whether the smiley shows: once the store is loaded, or after a moment
+  /// without it, in its corner.
+  var _smiley = false;
+
+  Timer? _storeTimeout;
+
+  /// Whether the intro shows, and whether its "Don't show again" is ticked.
+  var _intro = false;
+
+  var _dontShowAgain = false;
+
   @override
   void initState() {
     super.initState();
     _listen();
+    _storeTimeout = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => _smiley = true);
+    });
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final store = await FeedbackStore.load();
+    if (!mounted) return;
+    _storeTimeout?.cancel();
+    setState(() {
+      _store = store;
+      _smiley = true;
+      if (widget.intro && store.introDue) {
+        store.markIntroShown();
+        _intro = true;
+      }
+    });
+  }
+
+  /// Takes the intro away, for good when "Don't show again" is ticked.
+  void _closeIntro() {
+    if (!_intro) return;
+    if (_dontShowAgain) _store?.hideIntro();
+    setState(() => _intro = false);
   }
 
   @override
@@ -93,6 +148,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
 
   @override
   void dispose() {
+    _storeTimeout?.cancel();
     unawaited(_subscription?.cancel());
     super.dispose();
   }
@@ -104,6 +160,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
 
   Future<void> _openFeedback() async {
     if (_open) return;
+    _closeIntro();
     setState(() => _open = true);
     try {
       await _show();
@@ -216,20 +273,42 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
   @override
   Widget build(BuildContext context) {
     final app = RepaintBoundary(key: _boundary, child: widget.child);
-    if (!_desktop) return app;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        app,
-        if (!_open)
-          Directionality(
-            textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-            child: FeedbackSmiley(
-              texts: widget.texts,
+    final texts = widget.texts;
+    final store = _store;
+
+    return Directionality(
+      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          app,
+          if (_desktop && !_open && _smiley)
+            FeedbackSmiley(
+              texts: texts,
               onOpen: () => unawaited(_openFeedback()),
+              at: store?.position ?? corner,
+              onMoved: store?.keepPosition,
             ),
-          ),
-      ],
+          // The intro as the app opens, in the middle of the window over it:
+          // to shake phones and tablets, to click the smiley on desktops and
+          // the web.
+          if (_intro)
+            FeedbackIntroLayer(
+              onClose: _closeIntro,
+              intro: FeedbackIntro(
+                title: _desktop ? texts.smileyTitle : texts.shakeTitle,
+                body: _desktop ? texts.smileyBody : texts.shakeBody,
+                dontShowAgain: texts.dontShowAgain,
+                gotIt: texts.gotIt,
+                checked: _dontShowAgain,
+                onChecked: (checked) =>
+                    setState(() => _dontShowAgain = checked),
+                onGotIt: _closeIntro,
+                picture: _desktop ? IntroPicture.smiley : IntroPicture.shake,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -8,8 +8,9 @@ extension View {
     /// the tester drags it anywhere in the window, and a click zooms a
     /// screenshot of the window into a dialog in its middle. The tester draws
     /// on the screenshot, writes or dictates what should be different and
-    /// sends both to [url] as multipart/form-data. Put it on the root view of
-    /// the window.
+    /// sends both to [url] as multipart/form-data. Where the tester puts the
+    /// smiley stays for the next time; away from its corner, a button beside
+    /// it puts it back. Put it on the root view of the window.
     ///
     /// - Parameters:
     ///   - url: Where the feedback is posted. Without one, nil, the feedback
@@ -18,15 +19,19 @@ extension View {
     ///   - route: Where in the app the tester is, if the app tells.
     ///   - user: The signed-in user, if any.
     ///   - texts: What the feedback says, English unless given.
+    ///   - intro: Whether the intro shows beside the smiley as the app
+    ///     opens, once each time it starts, until the tester ticks "Don't
+    ///     show again".
     public func smileyfaceFeedback(
         url: URL?,
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
-        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts()
+        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
+        intro: Bool = true
     ) -> some View {
         modifier(
-            FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts))
+            FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts, intro: intro))
     }
 }
 
@@ -37,6 +42,7 @@ struct FeedbackHost: ViewModifier {
     let route: (@MainActor () -> String?)?
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
     let texts: SmileyfaceFeedbackTexts
+    let intro: Bool
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -45,6 +51,8 @@ struct FeedbackHost: ViewModifier {
     @State private var hidden = false
     @State private var session: FeedbackSession?
     @State private var shown = false
+    @State private var showsIntro = false
+    @State private var dontShowAgain = false
     @Namespace private var zoom
 
     func body(content: Content) -> some View {
@@ -62,10 +70,30 @@ struct FeedbackHost: ViewModifier {
                             SmileyLayer(
                                 place: $place, size: proxy.size, palette: palette, texts: texts, onOpen: open)
                         }
+                        if showsIntro {
+                            IntroLayer(
+                                texts: texts, palette: palette, dontShowAgain: $dontShowAgain, onClose: closeIntro
+                            )
+                            .transition(.opacity)
+                        }
                     }
                     .coordinateSpace(.named(SmileyLayer.space))
                 }
             }
+            .onAppear {
+                place = SmileyPlace(at: FeedbackStore.position)
+                if intro && FeedbackStore.introDue {
+                    FeedbackStore.markIntroShown()
+                    withAnimation(animation) { showsIntro = true }
+                }
+            }
+    }
+
+    /// Takes the intro away, for good when "Don't show again" is ticked.
+    private func closeIntro() {
+        guard showsIntro else { return }
+        if dontShowAgain { FeedbackStore.hideIntro() }
+        withAnimation(animation) { showsIntro = false }
     }
 
     private var animation: Animation {
@@ -73,6 +101,7 @@ struct FeedbackHost: ViewModifier {
     }
 
     private func open() {
+        closeIntro()
         Task { @MainActor in
             guard session == nil, let window = window.window else { return }
             // Out of the screenshot, a frame for the window to draw itself without.

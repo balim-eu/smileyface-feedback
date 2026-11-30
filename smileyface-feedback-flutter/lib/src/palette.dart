@@ -31,6 +31,8 @@ enum FeedbackPalette {
     accent: Color(0xFFFFC93C),
     onAccent: Color(0xFF141414),
     error: Color(0xFFD92D20),
+    focus: Color(0xFFD9A300),
+    focusRing: Color(0x59FFC93C),
   ),
   dark(
     background: Color(0xFF141414),
@@ -43,6 +45,8 @@ enum FeedbackPalette {
     accent: Color(0xFFFFC93C),
     onAccent: Color(0xFF141414),
     error: Color(0xFFFF6467),
+    focus: Color(0xFFFFC93C),
+    focusRing: Color(0x40FFC93C),
   );
 
   new({
@@ -56,6 +60,8 @@ enum FeedbackPalette {
     required this.accent,
     required this.onAccent,
     required this.error,
+    required this.focus,
+    required this.focusRing,
   });
 
   static FeedbackPalette of(BuildContext context) =>
@@ -87,4 +93,10 @@ enum FeedbackPalette {
   final Color onAccent;
 
   final Color error;
+
+  /// The border of the message while it has the focus.
+  final Color focus;
+
+  /// The ring around the message while it has the focus.
+  final Color focusRing;
 }

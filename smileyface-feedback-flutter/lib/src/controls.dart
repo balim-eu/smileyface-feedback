@@ -350,14 +350,17 @@ class _InkButton extends StatelessWidget {
   }
 }
 
-/// The message, typed or dictated, and above it what went wrong or that it
-/// listens.
+/// The message, typed or dictated, in a field with what went wrong or that it
+/// listens and the microphone at its foot. It grows from [minLines] to
+/// [maxLines], or fills the height it has with [expand], e.g. beside the
+/// screenshot of the dialog.
 class FeedbackComposer extends StatelessWidget {
   const new({
     required this.texts,
     required this.session,
     this.minLines = 2,
     this.maxLines = 4,
+    this.expand = false,
     super.key,
   });
 
@@ -371,40 +374,66 @@ class FeedbackComposer extends StatelessWidget {
   /// The lines the field grows to.
   final int maxLines;
 
+  /// Whether the field fills the height it has.
+  final bool expand;
+
   @override
   Widget build(BuildContext context) {
     final palette = FeedbackPalette.of(context);
     final dictation = session.dictation;
+    final focused = session.focus.hasFocus;
     final note = switch (session) {
       FeedbackSession(failed: true) => (texts.failed, palette.error),
       _ when dictation.listening => (texts.listening, palette.muted),
       _ when dictation.unavailable => (texts.speechUnavailable, palette.muted),
       _ => null,
     };
+    final field = _MessageField(
+      hint: texts.message,
+      session: session,
+      minLines: minLines,
+      maxLines: maxLines,
+      expand: expand,
+    );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        if (note case (final text, final color))
-          Text(text, style: TextStyle(color: color, fontSize: 13)),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 8,
-          children: [
-            Expanded(
-              child: _MessageField(
-                hint: texts.message,
-                session: session,
-                minLines: minLines,
-                maxLines: maxLines,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+      decoration: BoxDecoration(
+        color: palette.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: focused ? palette.focus : palette.line),
+        boxShadow: [
+          BoxShadow(
+            color: focused ? palette.focusRing : palette.focusRing.withAlpha(0),
+            spreadRadius: 3,
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (expand) Expanded(child: field) else field,
+          const SizedBox(height: 6),
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  note?.$1 ?? '',
+                  style: TextStyle(
+                    color: note?.$2 ?? palette.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
-            ),
-            FeedbackMicButton(texts: texts, session: session),
-          ],
-        ),
-      ],
+              FeedbackMicButton(texts: texts, session: session),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -415,6 +444,7 @@ class _MessageField extends StatelessWidget {
     required this.session,
     required this.minLines,
     required this.maxLines,
+    required this.expand,
   });
 
   final String hint;
@@ -425,23 +455,21 @@ class _MessageField extends StatelessWidget {
 
   final int maxLines;
 
+  final bool expand;
+
   @override
   Widget build(BuildContext context) {
     final palette = FeedbackPalette.of(context);
-    final style = DefaultTextStyle.of(context).style.copyWith(fontSize: 16);
+    final style = DefaultTextStyle.of(context).style
+        .copyWith(fontSize: 16, height: 1.45);
     final message = session.message;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: session.focus.hasFocus ? palette.text : palette.line,
-          width: session.focus.hasFocus ? 1.5 : 1,
-        ),
-      ),
+    // A tap anywhere on the field puts the cursor into it.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: session.focus.requestFocus,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.only(right: 8),
         child: Stack(
           children: [
             if (message.text.isEmpty)
@@ -458,8 +486,9 @@ class _MessageField extends StatelessWidget {
               selectionColor: palette.accent.withValues(alpha: 0.45),
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              minLines: minLines,
-              maxLines: maxLines,
+              expands: expand,
+              minLines: expand ? null : minLines,
+              maxLines: expand ? null : maxLines,
             ),
           ],
         ),
@@ -468,26 +497,14 @@ class _MessageField extends StatelessWidget {
   }
 }
 
-/// Dictates the message: ghost while it waits, red with a stop sign while it
-/// listens.
+/// Dictates the message, at the foot of its field: a ghost microphone while it
+/// waits, red with a stop sign while it listens.
 class FeedbackMicButton extends StatelessWidget {
-  const new({
-    required this.texts,
-    required this.session,
-    this.minLines = 2,
-    this.maxLines = 4,
-    super.key,
-  });
+  const new({required this.texts, required this.session, super.key});
 
   final SmileyfaceFeedbackTexts texts;
 
   final FeedbackSession session;
-
-  /// The lines the field shows at least.
-  final int minLines;
-
-  /// The lines the field grows to.
-  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -512,14 +529,11 @@ class FeedbackMicButton extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: listening ? palette.error : palette.background,
+              color: listening ? palette.error : palette.error.withAlpha(0),
               shape: BoxShape.circle,
-              border: Border.all(
-                color: listening ? palette.error : palette.line,
-              ),
             ),
             child: Center(
               child: CustomPaint(

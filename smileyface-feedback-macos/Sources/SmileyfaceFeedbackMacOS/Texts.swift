@@ -29,6 +29,16 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
     public var open: String
     /// The close button of the dialog, for VoiceOver.
     public var close: String
+    /// The button beside the smiley that puts it back into the bottom right corner.
+    public var reset: String
+    /// The title of the intro beside the smiley.
+    public var smileyTitle: String
+    /// What the intro beside the smiley says.
+    public var smileyBody: String
+    /// The checkbox of the intro that keeps it away from then on.
+    public var dontShowAgain: String
+    /// The button that closes the intro.
+    public var gotIt: String
 
     public init(
         title: String = "Feedback",
@@ -44,7 +54,14 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         speechUnavailable: String = "Speech recognition is not available.",
         failed: String = "It could not be sent. Try again.",
         open: String = "Send feedback",
-        close: String = "Close"
+        close: String = "Close",
+        reset: String = "Back to the corner",
+        smileyTitle: String = "Feedback, one click away",
+        smileyBody: String =
+            "Click the smiley in any window to tell us what should be different: draw on a screenshot, then write or "
+            + "say it. Drag it anywhere; the arrow beside it puts it back.",
+        dontShowAgain: String = "Don't show again",
+        gotIt: String = "Got it"
     ) {
         self.title = title
         self.cancel = cancel
@@ -60,6 +77,11 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         self.failed = failed
         self.open = open
         self.close = close
+        self.reset = reset
+        self.smileyTitle = smileyTitle
+        self.smileyBody = smileyBody
+        self.dontShowAgain = dontShowAgain
+        self.gotIt = gotIt
     }
 }
 #endif

@@ -48,8 +48,18 @@ internal sealed partial class FeedbackDialog : Grid
     private readonly CompositeTransform _zoom = new();
     private readonly Canvas _lines = new();
     private readonly Border _hint = new() { CornerRadius = new CornerRadius(999), Padding = new Thickness(12, 4, 12, 4) };
-    private readonly StackPanel _composer = new() { Spacing = 8 };
-    private readonly TextBlock _note = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap };
+    private readonly Border _composer = new()
+    {
+        CornerRadius = new CornerRadius(18),
+        BorderThickness = new Thickness(1),
+        Padding = new Thickness(16, 14, 8, 8),
+    };
+    private readonly TextBlock _note = new()
+    {
+        FontSize = 13,
+        TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
     private readonly TextBox _message = new();
     private readonly Button _mic;
     private readonly FontIcon _micIcon = new() { FontSize = 17 };
@@ -161,24 +171,41 @@ internal sealed partial class FeedbackDialog : Grid
         _left.Children.Add(Chrome(Tools()));
         _body.Children.Add(_left);
 
-        // The message, typed or dictated.
+        // The message, typed or dictated, in a field with what went wrong or that it listens and the microphone at its
+        // foot: beside the screenshot as high as it, under it a few lines.
         _note.Visibility = Visibility.Collapsed;
         _note.FontFamily = Fonts.Text;
-        _composer.Children.Add(_note);
+        _note.FontWeight = FontWeights.Medium;
         Restyle(_message);
         _mic = Buttons.Make(_buttons, _micIcon, texts.Dictate);
-        _mic.Width = _mic.Height = 44;
-        _mic.CornerRadius = new CornerRadius(22);
-        _mic.BorderThickness = new Thickness(1);
-        _mic.VerticalAlignment = VerticalAlignment.Bottom;
+        _mic.Width = _mic.Height = 36;
+        _mic.CornerRadius = new CornerRadius(18);
         _mic.Click += (_, _) => _ = DictateAsync();
-        var row = new Grid { ColumnSpacing = 8 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(_message);
+        var bar = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        bar.Children.Add(_note);
         SetColumn(_mic, 1);
-        row.Children.Add(_mic);
-        _composer.Children.Add(row);
+        bar.Children.Add(_mic);
+        var field = new Grid();
+        field.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        field.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        field.Children.Add(_message);
+        SetRow(bar, 1);
+        field.Children.Add(bar);
+        _composer.Child = field;
+        _composer.Background = Palette.Brush(palette.Background);
+        _composer.BorderBrush = Palette.Brush(palette.Line);
+        _message.GotFocus += (_, _) =>
+        {
+            _composer.BorderBrush = Palette.Brush(_palette.Focus);
+            _composer.BorderThickness = new Thickness(2);
+        };
+        _message.LostFocus += (_, _) =>
+        {
+            _composer.BorderBrush = Palette.Brush(_palette.Line);
+            _composer.BorderThickness = new Thickness(1);
+        };
         _body.Children.Add(Chrome(_composer));
         SetRow(_body, 1);
         content.Children.Add(_body);
@@ -331,7 +358,10 @@ internal sealed partial class FeedbackDialog : Grid
         return caps;
     }
 
-    /// <summary>The field of the message in the look of the feedback, over the theme of WinUI.</summary>
+    /// <summary>
+    /// The message in the look of the feedback, over the theme of WinUI: without a box of its own, the field around
+    /// it is its box.
+    /// </summary>
     private void Restyle(TextBox box)
     {
         box.AcceptsReturn = true;
@@ -339,19 +369,19 @@ internal sealed partial class FeedbackDialog : Grid
         box.PlaceholderText = _texts.Message;
         box.FontFamily = Fonts.Text;
         box.FontSize = 16;
-        box.CornerRadius = new CornerRadius(14);
-        box.Padding = new Thickness(12, 10, 12, 10);
+        box.Padding = new Thickness(0, 0, 8, 0);
+        box.BorderThickness = new Thickness(0);
         box.IsSpellCheckEnabled = true;
+        ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
         var resources = box.Resources;
         foreach (var state in new[] { "", "PointerOver", "Focused" })
         {
-            resources[$"TextControlBackground{state}"] = Palette.Brush(_palette.Background);
+            resources[$"TextControlBackground{state}"] = Palette.Brush(Microsoft.UI.Colors.Transparent);
             resources[$"TextControlForeground{state}"] = Palette.Brush(_palette.Text);
             resources[$"TextControlPlaceholderForeground{state}"] = Palette.Brush(_palette.Muted);
-            resources[$"TextControlBorderBrush{state}"] = Palette.Brush(
-                state == "Focused" ? _palette.Text : _palette.Line);
+            resources[$"TextControlBorderBrush{state}"] = Palette.Brush(Microsoft.UI.Colors.Transparent);
         }
-        resources["TextControlBorderThemeThicknessFocused"] = new Thickness(1.5);
+        resources["TextControlBorderThemeThicknessFocused"] = new Thickness(0);
         resources["TextControlSelectionHighlightColor"] = Palette.Brush(WithAlpha(Palette.Accent, 0x73));
     }
 
@@ -370,7 +400,6 @@ internal sealed partial class FeedbackDialog : Grid
             _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(DialogLayout.ComposerWidth) });
             SetColumn(_composer, 1);
             SetRow(_composer, 0);
-            _message.Height = 9 * 22 + 20;
         }
         else
         {
@@ -378,8 +407,8 @@ internal sealed partial class FeedbackDialog : Grid
             _body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             SetColumn(_composer, 0);
             SetRow(_composer, 1);
-            _message.Height = 3 * 22 + 20;
         }
+        _composer.Height = layout.ComposerHeight;
         Redraw();
     }
 
@@ -583,8 +612,7 @@ internal sealed partial class FeedbackDialog : Grid
         var listening = _dictation.Listening;
         _micIcon.Glyph = listening ? "" : "";
         _mic.Foreground = Palette.Brush(listening ? Microsoft.UI.Colors.White : _palette.Text);
-        _mic.Background = Palette.Brush(listening ? _palette.Error : _palette.Background);
-        _mic.BorderBrush = Palette.Brush(listening ? _palette.Error : _palette.Line);
+        _mic.Background = Palette.Brush(listening ? _palette.Error : Microsoft.UI.Colors.Transparent);
         _mic.IsEnabled = !_sending;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
             _mic, listening ? _texts.StopDictating : _texts.Dictate);

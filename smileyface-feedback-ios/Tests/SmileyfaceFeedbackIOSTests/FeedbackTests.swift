@@ -158,4 +158,26 @@ private func pixel(_ png: Data, _ x: Int, _ y: Int) throws -> (Int, Int, Int) {
     let shakes = samples.map { filter.isShake(x: $0.x, y: $0.y, z: $0.z, at: $0.at) }
     #expect(shakes == [false, true, false, true])
 }
+
+@MainActor
+@Test func theStoreShowsTheIntroOnceALaunchUntilItIsKeptAway() throws {
+    let suite = "smileyface-feedback-tests"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defaults.removePersistentDomain(forName: suite)
+    FeedbackStore.defaults = defaults
+    FeedbackStore.resetLaunch()
+    defer {
+        FeedbackStore.defaults = .standard
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    #expect(FeedbackStore.introDue)
+    FeedbackStore.markIntroShown()
+    #expect(!FeedbackStore.introDue, "the same launch")
+    FeedbackStore.resetLaunch()
+    #expect(FeedbackStore.introDue, "the next launch")
+    FeedbackStore.hideIntro()
+    FeedbackStore.resetLaunch()
+    #expect(!FeedbackStore.introDue, "kept away")
+}
 #endif

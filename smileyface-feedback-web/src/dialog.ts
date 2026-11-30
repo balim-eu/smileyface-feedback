@@ -5,11 +5,14 @@ import type { SmileyfaceFeedbackTexts } from './texts';
 /** The width of the dialog's content from which the message goes beside the screenshot. */
 const wide = 760;
 
-/** The width of the message beside the screenshot. */
-const composerWidth = 300;
+/** The width of the message beside the screenshot, which is as high as the screenshot there. */
+const composerWidth = 340;
 
-/** The lines the message shows at least and grows to, beside the screenshot and under it. */
-const lines = { wide: [7, 14], narrow: [2, 4] } as const;
+/** The gap between the screenshot and the message beside it. */
+const columnGap = 24;
+
+/** The lines the message shows at least and grows to under the screenshot. */
+const narrowLines = [3, 6] as const;
 
 const duration = 320;
 const easeOutCubic = 'cubic-bezier(0.33, 1, 0.68, 1)';
@@ -58,6 +61,7 @@ export class FeedbackDialog {
 	private readonly inkButtons: [HTMLButtonElement, string][];
 	private readonly undoButton = element('button', 'text-button');
 	private readonly composer = element('div', 'composer');
+	private readonly field = element('div', 'field');
 	private readonly note = element('p', 'note');
 	private readonly textarea = element('textarea', '');
 	private readonly mic = element('button', 'mic');
@@ -115,10 +119,9 @@ export class FeedbackDialog {
 		this.textarea.placeholder = texts.message;
 		this.textarea.setAttribute('aria-label', texts.message);
 		this.textarea.autocapitalize = 'sentences';
-		this.composer.append(
-			this.note,
-			element('div', 'row', element('div', 'field', this.textarea), this.mic)
-		);
+		// The message fills the field; below it, inside, what went wrong or that it listens, and the microphone.
+		this.field.append(this.textarea, element('div', 'field-bar', this.note, this.mic));
+		this.composer.append(this.field);
 		this.body.append(column, this.composer);
 
 		const keys = element(
@@ -256,7 +259,7 @@ export class FeedbackDialog {
 		this.paintInk();
 	};
 
-	/** Shows the state: what can be pressed, the ink, the note above the message, the label of Send. */
+	/** Shows the state: what can be pressed, the ink, the note under the message, the label of Send. */
 	private render(): void {
 		if (this.disposed) return;
 		const { texts } = this.options;
@@ -311,7 +314,7 @@ export class FeedbackDialog {
 
 	/**
 	 * Sizes the screenshot to the room the dialog has in the window: beside the message from a content width of 760,
-	 * else above it, as big as fits without changing its proportions.
+	 * the message as high as the screenshot, else above it; as big as fits without changing its proportions.
 	 */
 	private readonly layout = (): void => {
 		if (this.disposed) return;
@@ -321,7 +324,8 @@ export class FeedbackDialog {
 			this.card.clientWidth - parseFloat(card.paddingLeft) - parseFloat(card.paddingRight);
 		const isWide = content >= wide;
 		this.body.classList.toggle('wide', isWide);
-		this.grow(isWide ? lines.wide : lines.narrow);
+		if (isWide) this.fill();
+		else this.grow(narrowLines);
 		const height =
 			Math.min(
 				760,
@@ -335,14 +339,22 @@ export class FeedbackDialog {
 			this.tools.offsetHeight -
 			14;
 		const room = isWide
-			? { width: content - 24 - composerWidth, height }
+			? { width: content - columnGap - composerWidth, height }
 			: { width: content, height: height - 14 - this.composer.offsetHeight };
 		const { width: w, height: h } = this.options.screenshot;
 		const width = Math.max(0, Math.min(room.width, (room.height * w) / h));
 		this.frame.style.width = `${width}px`;
 		this.frame.style.height = `${(width * h) / w}px`;
+		// Beside the screenshot, the message is as high as it, at least high enough for a few lines.
+		this.field.style.height = isWide ? `${Math.max(200, (width * h) / w)}px` : '';
 		this.paintInk();
 	};
+
+	/** Lets the message fill the field, scrolling when it is longer. */
+	private fill(): void {
+		this.textarea.style.height = '';
+		this.textarea.style.overflowY = 'auto';
+	}
 
 	/** Makes the message as high as its text, from [min] to [max] lines, scrolling beyond. */
 	private grow([min, max]: readonly [number, number]): void {

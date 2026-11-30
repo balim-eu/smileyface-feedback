@@ -28,6 +28,16 @@ export interface SmileyfaceFeedbackTexts {
 	open: string;
 	/** The close button of the dialog, for screen readers. */
 	close: string;
+	/** The button beside the smiley that puts it back into the bottom right corner. */
+	reset: string;
+	/** The title of the intro, which shows as the page opens. */
+	smileyTitle: string;
+	/** What the intro says. */
+	smileyBody: string;
+	/** The checkbox of the intro that keeps it away from then on. */
+	dontShowAgain: string;
+	/** The button that closes the intro. */
+	gotIt: string;
 }
 
 export const englishTexts: SmileyfaceFeedbackTexts = {
@@ -44,5 +54,11 @@ export const englishTexts: SmileyfaceFeedbackTexts = {
 	speechUnavailable: 'Speech recognition is not available.',
 	failed: 'It could not be sent. Try again.',
 	open: 'Send feedback',
-	close: 'Close'
+	close: 'Close',
+	reset: 'Back to the corner',
+	smileyTitle: 'Feedback, one click away',
+	smileyBody:
+		'Click the smiley on any page to tell us what should be different: draw on a screenshot, then write or say it. Drag it anywhere; the arrow beside it puts it back.',
+	dontShowAgain: "Don't show again",
+	gotIt: 'Got it'
 };

@@ -8,6 +8,13 @@ message, typed or dictated. Escape or a click beside it closes it, Cmd or Ctrl
 with Enter sends. It works in browsers on desktops and phones, in Electron,
 in the webviews of Tauri and Dioxus and in the pages of browser extensions.
 
+As the app opens, an intro in the middle of the window, over the dimmed app,
+says what the smiley does, with "Don't show again" and Got it: once each time
+the app starts, on the web once a session of the tab, until the tester ticks it.
+Where the tester drags the smiley stays for the next time; away from its corner,
+a button beside it puts it back. Beside the screenshot the message is as high as
+it, with the microphone and what went wrong or that it listens at its foot.
+
 It looks like smileyface.dev, apart from the page's look: ink, cream and
 yellow, Bricolage Grotesque and Figtree, which the package brings with their
 licenses in `fonts/`, in light and dark mode after the system. It lives in a
@@ -21,7 +28,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.2.1"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.3.0"
 }
 ```
 
@@ -64,6 +71,7 @@ if (import.meta.env.STAGE !== 'production') {
 | `platform`    | `web`, e.g. `macos` in a desktop app                                       |
 | `osVersion`   | empty                                                                      |
 | `texts`       | English: `{ title: …, send: … }` to translate                              |
+| `intro`       | true: the intro as the page opens; false leaves it out                     |
 | `capture`     | the page drawn from its DOM: the app's own screenshot, e.g. Electron's     |
 
 `attachFeedback` gives `open()`, which opens the feedback as a click on the

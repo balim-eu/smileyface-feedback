@@ -9,17 +9,25 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:smileyface_feedback/smileyface_feedback.dart';
+import 'package:smileyface_feedback/src/controls.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
+import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
 import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart';
 
 final _url = Uri.parse('https://api.example.com/v1/feedback');
 
+/// The app with the feedback, without its intro unless [intro]; the store
+/// loaded, so the smiley is there.
 Future<void> _pumpApp(
   WidgetTester tester,
   Stream<void> shakes, {
   Uri? url,
+  bool intro = false,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
@@ -32,6 +40,7 @@ Future<void> _pumpApp(
       builder: (context, child) => SmileyfaceFeedback(
         url: url ?? _url,
         shakes: shakes,
+        intro: intro,
         route: () => '/collections/42',
         user: () => (id: 'user-1', email: 'tester@example.com'),
         child: child!,
@@ -39,6 +48,17 @@ Future<void> _pumpApp(
       home: const Center(child: Text('Home')),
     ),
   );
+  await tester.pump();
+}
+
+/// The app started anew, e.g. the next time the tester opens it.
+Future<void> _restart(
+  WidgetTester tester,
+  Stream<void> shakes, {
+  bool intro = false,
+}) async {
+  await tester.pumpWidget(const SizedBox());
+  await _pumpApp(tester, shakes, intro: intro);
 }
 
 Future<void> _shake(WidgetTester tester, StreamController<void> shakes) async {
@@ -145,6 +165,51 @@ void main() {
       buildSignature: '',
     );
     SpeechToTextPlatform.instance = _Speech();
+    SharedPreferences.setMockInitialValues({});
+    SmileyfaceFeedback.resetIntro();
+  });
+
+  group('the intro of shaking', () {
+    testWidgets('shows as the app starts, once, until it is kept away', (
+      tester,
+    ) async {
+      final shakes = StreamController<void>.broadcast();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, intro: true);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Shake it'), findsOneWidget);
+      expect(find.text("Don't show again"), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      expect(find.text('Shake it'), findsNothing);
+      await _restart(tester, shakes.stream, intro: true);
+      expect(find.text('Shake it'), findsNothing, reason: 'the same launch');
+
+      SmileyfaceFeedback.resetIntro();
+      await _restart(tester, shakes.stream, intro: true);
+      expect(find.text('Shake it'), findsOneWidget, reason: 'the next launch');
+      await tester.tap(find.text("Don't show again"));
+      await tester.pump();
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getBool('smileyface-feedback.intro-hidden'), isTrue);
+
+      SmileyfaceFeedback.resetIntro();
+      await _restart(tester, shakes.stream, intro: true);
+      expect(find.text('Shake it'), findsNothing, reason: 'kept away');
+    });
+
+    testWidgets('goes when a shake opens the feedback', (tester) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, intro: true);
+      expect(find.text('Shake it'), findsOneWidget);
+      await _shake(tester, shakes);
+      expect(find.text('Shake it'), findsNothing);
+      expect(find.byType(FeedbackPage), findsOneWidget);
+    });
   });
 
   testWidgets('a shake opens the feedback, Cancel closes it', (tester) async {
@@ -321,8 +386,12 @@ void main() {
           routeInformationParser: _Parser(),
           routerDelegate: _Delegate(),
         ),
-        builder: (context, child) =>
-            SmileyfaceFeedback(url: _url, shakes: shakes.stream, child: child!),
+        builder: (context, child) => SmileyfaceFeedback(
+          url: _url,
+          shakes: shakes.stream,
+          intro: false,
+          child: child!,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -349,6 +418,7 @@ void main() {
         builder: (context, child) => SmileyfaceFeedback(
           url: _url,
           shakes: shakes.stream,
+          intro: false,
           texts: const SmileyfaceFeedbackTexts(
             title: 'Rückmeldung',
             cancel: 'Abbrechen',
@@ -493,6 +563,100 @@ void main() {
       expect(smiley(), findsOneWidget);
     }, variant: desktops);
 
+    testWidgets('the intro shows in the middle of the window and goes with '
+        'a tap beside it, Escape and the smiley', (tester) async {
+      final shakes = StreamController<void>.broadcast();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, intro: true);
+      await frames(tester);
+      expect(find.text('Feedback, one click away'), findsOneWidget);
+      final window = tester.getSize(find.byType(WidgetsApp));
+      final card = tester.getRect(find.byType(FeedbackIntro));
+      expect(card.center.dx, closeTo(window.width / 2, 1));
+      expect(card.center.dy, closeTo(window.height / 2, 1));
+
+      await tester.tapAt(const Offset(4, 4));
+      await frames(tester);
+      expect(find.byType(FeedbackIntro), findsNothing);
+
+      SmileyfaceFeedback.resetIntro();
+      await _restart(tester, shakes.stream, intro: true);
+      await frames(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await frames(tester);
+      expect(find.byType(FeedbackIntro), findsNothing);
+
+      SmileyfaceFeedback.resetIntro();
+      await _restart(tester, shakes.stream, intro: true);
+      await frames(tester);
+      expect(find.byType(FeedbackIntro), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await frames(tester);
+      await open(tester);
+      expect(find.byType(FeedbackDialog), findsOneWidget);
+    }, variant: desktops);
+
+    testWidgets('the smiley stays where it is put, and goes back into its '
+        'corner', (tester) async {
+      final shakes = StreamController<void>.broadcast();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await frames(tester);
+      final corner = tester.getCenter(smiley());
+      expect(find.bySemanticsLabel('Back to the corner'), findsNothing);
+
+      await tester.drag(smiley(), const Offset(-300, -200));
+      await frames(tester);
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getDouble('smileyface-feedback.position.x'),
+        lessThan(1),
+      );
+
+      await _restart(tester, shakes.stream);
+      await frames(tester);
+      expect(tester.getCenter(smiley()), corner + const Offset(-300, -200));
+      await tester.tap(find.bySemanticsLabel('Back to the corner'));
+      await frames(tester);
+      expect(tester.getCenter(smiley()), corner);
+      expect(find.bySemanticsLabel('Back to the corner'), findsNothing);
+      expect(preferences.getDouble('smileyface-feedback.position.x'), isNull);
+    }, variant: desktops);
+
+    testWidgets('the message is as high as the screenshot beside it', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(1280, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await open(tester);
+      final shot = tester.getRect(find.byType(FeedbackScreenshot));
+      final composer = tester.getRect(find.byType(FeedbackComposer));
+      expect(composer.left, greaterThan(shot.right));
+      expect(composer.top, closeTo(shot.top, 1));
+      expect(composer.height, closeTo(shot.height, 1));
+    }, variant: desktops);
+
+    testWidgets('the smiley is there without a store, after a moment, and '
+        'no intro without one', (tester) async {
+      // A store that never answers, as in an app's own widget tests, whose
+      // platform channels go nowhere.
+      SharedPreferencesStorePlatform.instance = _SilentStore();
+      SharedPreferences.resetStatic();
+      addTearDown(() => SharedPreferences.setMockInitialValues({}));
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, intro: true);
+      expect(smiley(), findsNothing);
+      await frames(tester);
+      expect(smiley(), findsOneWidget);
+      expect(find.byType(FeedbackIntro), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('phones and tablets have no smiley', (tester) async {
       final shakes = StreamController<void>();
       addTearDown(shakes.close);
@@ -533,4 +697,27 @@ class _Home extends Page<void> {
     pageBuilder: (context, animation, secondaryAnimation) =>
         const Center(child: Text('Home')),
   );
+}
+
+/// A store that never answers.
+class _SilentStore extends SharedPreferencesStorePlatform
+    with MockPlatformInterfaceMixin {
+  @override
+  Future<bool> clear() => Completer<bool>().future;
+
+  @override
+  Future<Map<String, Object>> getAll() =>
+      Completer<Map<String, Object>>().future;
+
+  @override
+  Future<Map<String, Object>> getAllWithParameters(
+    GetAllParameters parameters,
+  ) => Completer<Map<String, Object>>().future;
+
+  @override
+  Future<bool> remove(String key) => Completer<bool>().future;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      Completer<bool>().future;
 }

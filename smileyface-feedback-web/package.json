@@ -1,7 +1,7 @@
 {
 	"name": "smileyface-feedback-web",
 	"private": true,
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"type": "module",
 	"scripts": {
 		"build": "vite build && tsc -p tsconfig.build.json",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- The intro as the app opens, a dialog in the middle of the window over the dimmed window: what the smiley does, with "Don't show again" and Got it. Once each time the app starts until it is ticked; `Intro = false` leaves it out.
+- The smiley stays where the tester puts it, kept by `FeedbackStore` in a file of the app in the local app data; away from its corner, a button beside it puts it back.
+- Beside the screenshot the message is as high as it, with the microphone and what went wrong or that it listens at its foot.
+- Texts: `Reset`, `SmileyTitle`, `SmileyBody`, `DontShowAgain` and `GotIt`.
+
 ## 0.2.1
 
 - `Url` takes `null`: without one the feedback is there all the same, and sending it fails.

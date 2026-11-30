@@ -5,6 +5,14 @@ ink, cream and yellow, Bricolage Grotesque and Figtree, which the package
 brings with their licenses, in light and dark mode, apart from the app's
 theme.
 
+As the app opens, an intro in the middle of the window, over the dimmed app,
+says what to do, to shake phones and tablets or to click the smiley, with "Don't
+show again" and Got it: once each time the app starts, until the tester ticks
+it. Where the tester drags the smiley stays for the next time; away from its
+corner, a button beside it puts it back. Beside the screenshot the message is as
+high as it, with the microphone and what went wrong or that it listens at its
+foot.
+
 - **Phones and tablets**, Android and iOS: a shake takes a screenshot of the
   app, which shrinks from the screen into the feedback page. The tester draws
   on it, writes or dictates what should be different and sends both. Cancel
@@ -45,6 +53,7 @@ WidgetsApp.router(
 | `route`   | the router's location                                              |
 | `user`    | none: `() => (id: …, email: …)` of the signed-in user              |
 | `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
+| `intro`   | true: the intro as the app opens; false leaves it out              |
 | `shakes`  | the accelerometer on Android, iOS and the web                      |
 
 It posts `multipart/form-data`: `message`, `appVersion`, `buildNumber`,

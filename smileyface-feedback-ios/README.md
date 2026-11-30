@@ -6,6 +6,10 @@ page over everything the app shows, its sheets and alerts too. The tester
 draws on it, writes or dictates what should be different and sends both to the
 feedback URL. Cancel zooms the screenshot back out into the app.
 
+As the app opens, an intro in the middle of the screen, over the dimmed app,
+says to shake it, with "Don't show again" and Got it: once each time the app
+starts, until the tester ticks it.
+
 It looks like smileyface.dev, apart from the app's look: ink, cream and
 yellow, Bricolage Grotesque and Figtree, which the package brings with their
 licenses, in light and dark mode.
@@ -19,7 +23,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.2.1
+    from: 0.3.0
 targets:
   Shop:
     dependencies:
@@ -51,6 +55,7 @@ WindowGroup {
 | `route`   | none: where in the app the tester is                               |
 | `user`    | none: the signed-in user                                           |
 | `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
+| `intro`   | true: the intro as the app opens; false leaves it out              |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `ios`: see [the repository's README](../README.md). The shake comes from the

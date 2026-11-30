@@ -6,6 +6,10 @@ over it. The tester draws on it, writes or dictates what should be different
 and sends both to the feedback URL. Cancel and back zoom the screenshot back
 out into the app.
 
+As the app opens, an intro in the middle of the screen, over the dimmed app,
+says to shake it, with "Don't show again" and Got it: once each time the app
+starts, until the tester ticks it.
+
 It looks like smileyface.dev, apart from the app's theme: ink, cream and
 yellow, Bricolage Grotesque and Figtree, which the library brings with their
 licenses in `licenses/`, in light and dark mode.
@@ -17,10 +21,10 @@ which an app includes from a clone of the repository at its tag, e.g. in
 `settings.gradle.kts`:
 
 ```kotlin
-val feedback = file(".gradle/smileyface-feedback/0.2.1")
+val feedback = file(".gradle/smileyface-feedback/0.3.0")
 if (!feedback.exists()) {
     providers.exec {
-        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.2.1",
+        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.3.0",
             "https://github.com/balim-eu/smileyface-feedback", feedback.path)
     }.result.get()
 }
@@ -31,7 +35,7 @@ and depends on it where testers use it, e.g. in development and staging:
 
 ```kotlin
 dependencies {
-    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.2.1")
+    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.3.0")
 }
 ```
 
@@ -57,6 +61,7 @@ setContent {
 | `route`   | none: where in the app the tester is                                 |
 | `user`    | none: the signed-in user                                             |
 | `texts`   | English: `SmileyfaceFeedbackTexts(title = …, send = …)` to translate |
+| `intro`   | true: the intro as the app opens; false leaves it out                |
 | `shakes`  | none: what opens it besides shaking the device                       |
 
 It posts what every package of smileyface-feedback posts, with `platform`

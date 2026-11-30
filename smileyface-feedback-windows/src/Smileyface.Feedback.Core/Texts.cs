@@ -49,4 +49,21 @@ public sealed record SmileyfaceFeedbackTexts
 
     /// <summary>The close button of the dialog, for screen readers.</summary>
     public string Close { get; init; } = "Close";
+
+    /// <summary>The button beside the smiley that puts it back into the bottom right corner.</summary>
+    public string Reset { get; init; } = "Back to the corner";
+
+    /// <summary>The title of the intro beside the smiley.</summary>
+    public string SmileyTitle { get; init; } = "Feedback, one click away";
+
+    /// <summary>What the intro beside the smiley says.</summary>
+    public string SmileyBody { get; init; } =
+        "Click the smiley in any window to tell us what should be different: draw on a screenshot, then write or say "
+        + "it. Drag it anywhere; the arrow beside it puts it back.";
+
+    /// <summary>The checkbox of the intro that keeps it away from then on.</summary>
+    public string DontShowAgain { get; init; } = "Don't show again";
+
+    /// <summary>The button that closes the intro.</summary>
+    public string GotIt { get; init; } = "Got it";
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- The intro as the app opens, a dialog in the middle of the window over the dimmed app: to shake phones and tablets, to click the smiley on desktops and the web, with "Don't show again" and Got it. Once each time the app starts until it is ticked; `intro: false` leaves it out.
+- The smiley stays where the tester puts it, kept with shared_preferences; away from its corner, a button beside it puts it back.
+- The message of the dialog is as high as the screenshot beside it, with the microphone and what went wrong or that it listens at its foot, the field of the page too.
+- Texts: `reset`, `shakeTitle`, `shakeBody`, `smileyTitle`, `smileyBody`, `dontShowAgain` and `gotIt`.
+- The smiley waits for the store a moment at most, then shows in its corner, e.g. in an app's widget tests, whose platform channels never answer; the intro waits for it. `SmileyfaceFeedback.resetIntro()` shows the intro again, for tests.
+
 ## 0.2.1
 
 - Without a `url`, e.g. `Uri()`, the feedback is there all the same, and sending it fails, instead of staying at Sending….

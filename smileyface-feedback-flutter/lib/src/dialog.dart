@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,16 @@ import 'package:smileyface_feedback/src/texts.dart';
 
 /// The width from which the message goes beside the screenshot.
 const _wide = 760.0;
+
+/// The width of the message beside the screenshot, which is as high as the
+/// screenshot there, and the gap between them.
+const _composerWidth = 340.0;
+const _columnGap = 24.0;
+
+/// The height of the inks and Undo under the screenshot, and the gap above
+/// them.
+const _toolsHeight = 46.0;
+const _toolsGap = 14.0;
 
 /// The feedback of desktops and the web, a dialog in the middle of the
 /// window: the screenshot zooms from the window into it to be drawn on,
@@ -134,7 +145,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                 padding: const EdgeInsets.all(32),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
-                    maxWidth: 1040,
+                    maxWidth: 1080,
                     maxHeight: 760,
                   ),
                   child: AnimatedBuilder(
@@ -163,7 +174,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       child: child,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 20, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,38 +193,18 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                             child: LayoutBuilder(
                               builder: (context, constraints) =>
                                   constraints.maxWidth >= _wide
-                                  ? Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Flexible(child: screenshot),
-                                              const SizedBox(height: 14),
-                                              tools,
-                                            ],
-                                          ),
+                                  ? _wideBody(
+                                      constraints,
+                                      session.screenshot,
+                                      screenshot,
+                                      tools,
+                                      fade(
+                                        FeedbackComposer(
+                                          texts: texts,
+                                          session: session,
+                                          expand: true,
                                         ),
-                                        const SizedBox(width: 24),
-                                        SizedBox(
-                                          width: 300,
-                                          child: fade(
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                right: 8,
-                                              ),
-                                              child: FeedbackComposer(
-                                                texts: texts,
-                                                session: session,
-                                                minLines: 7,
-                                                maxLines: 14,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     )
                                   : Column(
                                       mainAxisSize: MainAxisSize.min,
@@ -221,13 +212,15 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                                           CrossAxisAlignment.stretch,
                                       children: [
                                         Flexible(child: screenshot),
-                                        const SizedBox(height: 14),
+                                        const SizedBox(height: _toolsGap),
                                         Center(child: tools),
                                         const SizedBox(height: 14),
                                         fade(
                                           FeedbackComposer(
                                             texts: texts,
                                             session: session,
+                                            minLines: 3,
+                                            maxLines: 6,
                                           ),
                                         ),
                                       ],
@@ -258,6 +251,49 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
       ),
     );
   }
+}
+
+/// The screenshot as big as fits beside the message, the inks under it, and
+/// the message as high as the screenshot, at least high enough for a few
+/// lines.
+Widget _wideBody(
+  BoxConstraints constraints,
+  ui.Image shot,
+  Widget screenshot,
+  Widget tools,
+  Widget composer,
+) {
+  final room = Size(
+    constraints.maxWidth - _columnGap - _composerWidth,
+    constraints.maxHeight - _toolsGap - _toolsHeight,
+  );
+  final ratio = shot.width / shot.height;
+  final width = max<double>(0, min(room.width, room.height * ratio));
+  final height = width / ratio;
+
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SizedBox(width: width, height: height, child: screenshot),
+            ),
+            const SizedBox(height: _toolsGap),
+            tools,
+          ],
+        ),
+      ),
+      const SizedBox(width: _columnGap),
+      SizedBox(
+        width: _composerWidth,
+        height: max(200, height),
+        child: composer,
+      ),
+    ],
+  );
 }
 
 class _Header extends StatelessWidget {

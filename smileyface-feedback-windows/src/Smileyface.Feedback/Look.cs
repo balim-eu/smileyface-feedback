@@ -33,6 +33,9 @@ internal sealed record Palette(
         Rgb(0x141414), Rgb(0x1E1D1B), Rgb(0xFBFAF6), Rgb(0xB8B4A8), Rgb(0x3A3833), Rgb(0x000000, 0x80),
         Rgb(0x000000, 0x99), Rgb(0xFF6467), true);
 
+    /// <summary>The border of the message while it has the focus.</summary>
+    public Color Focus => Dark ? Accent : Rgb(0xD9A300);
+
     public static Palette Of(ElementTheme theme) => theme == ElementTheme.Dark ? DarkPalette : Light;
 
     public static Color Rgb(uint rgb, byte alpha = 0xFF) =>

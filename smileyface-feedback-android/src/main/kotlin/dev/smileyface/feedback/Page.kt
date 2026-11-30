@@ -516,7 +516,7 @@ private fun TextButton(label: String, enabled: Boolean, onClick: () -> Unit, mod
  * border in light mode, lighter while pressed and faded while there is nothing to send.
  */
 @Composable
-private fun SendButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SendButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = Palette.current()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()

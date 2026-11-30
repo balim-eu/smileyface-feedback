@@ -8,8 +8,9 @@ extension View {
     /// A shake of the device takes a screenshot of the screen, which shrinks
     /// into the feedback page, over everything the app shows. The tester draws
     /// on it, writes or dictates what should be different and sends both to
-    /// [url] as multipart/form-data. Cancel zooms the screenshot back out. Put
-    /// it on the root view of the app.
+    /// [url] as multipart/form-data. Cancel zooms the screenshot back out. As
+    /// the app opens, an intro in the middle of the screen says to shake it.
+    /// Put it on the root view of the app.
     ///
     /// - Parameters:
     ///   - url: Where the feedback is posted. Without one, nil, the feedback
@@ -18,37 +19,80 @@ extension View {
     ///   - route: Where in the app the tester is, if the app tells.
     ///   - user: The signed-in user, if any.
     ///   - texts: What the feedback says, English unless given.
+    ///   - intro: Whether the intro shows as the app opens, once each time it
+    ///     starts, until the tester ticks "Don't show again".
     public func smileyfaceFeedback(
         url: URL?,
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
-        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts()
+        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
+        intro: Bool = true
     ) -> some View {
-        modifier(FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts))
+        modifier(FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts, intro: intro))
     }
 }
 
-/// Listens for shakes while the view is on the screen and shows the page.
+/// Listens for shakes while the view is on the screen and shows the page; as
+/// the app opens, the intro in the middle of the screen over the dimmed app.
 struct FeedbackHost: ViewModifier {
     let url: URL?
     let stage: String
     let route: (@MainActor () -> String?)?
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
     let texts: SmileyfaceFeedbackTexts
+    let intro: Bool
 
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var window = WindowHolder()
     @State private var shakes = ShakeDetector()
     @State private var presenter = FeedbackPresenter()
+    @State private var showsIntro = false
+    @State private var dontShowAgain = false
 
     func body(content: Content) -> some View {
         content
             .background(WindowReader(holder: window))
-            .onAppear { shakes.start(onShake: open) }
+            .overlay {
+                if showsIntro {
+                    ZStack {
+                        Palette.of(scheme).barrier
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: closeIntro)
+                            .accessibilityHidden(true)
+                        ShakeIntro(
+                            texts: texts, palette: .of(scheme), dontShowAgain: $dontShowAgain, onGotIt: closeIntro
+                        )
+                        .padding(16)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .onAppear {
+                shakes.start(onShake: open)
+                if intro && FeedbackStore.introDue {
+                    FeedbackStore.markIntroShown()
+                    withAnimation(animation) { showsIntro = true }
+                }
+            }
             .onDisappear { shakes.stop() }
     }
 
+    private var animation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)
+    }
+
+    /// Takes the intro away, for good when "Don't show again" is ticked.
+    private func closeIntro() {
+        guard showsIntro else { return }
+        if dontShowAgain { FeedbackStore.hideIntro() }
+        withAnimation(animation) { showsIntro = false }
+    }
+
     private func open() {
+        closeIntro()
         guard let window = window.window else { return }
         let report = (stage: stage, route: route?() ?? "", user: user?())
         let sender = FeedbackSender(url: url)

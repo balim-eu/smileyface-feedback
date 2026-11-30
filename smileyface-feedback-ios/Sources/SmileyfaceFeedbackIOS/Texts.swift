@@ -25,6 +25,14 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
     public var speechUnavailable: String
     /// What the page says when sending failed.
     public var failed: String
+    /// The title of the intro, which shows as the app opens.
+    public var shakeTitle: String
+    /// What the intro says.
+    public var shakeBody: String
+    /// The checkbox of the intro that keeps it away from then on.
+    public var dontShowAgain: String
+    /// The button that closes the intro.
+    public var gotIt: String
 
     public init(
         title: String = "Feedback",
@@ -38,7 +46,13 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         stopDictating: String = "Stop dictating",
         listening: String = "Listening…",
         speechUnavailable: String = "Speech recognition is not available.",
-        failed: String = "It could not be sent. Try again."
+        failed: String = "It could not be sent. Try again.",
+        shakeTitle: String = "Shake it",
+        shakeBody: String =
+            "Shake your device on any screen to tell us what should be different: draw on a screenshot, then write "
+            + "or say it.",
+        dontShowAgain: String = "Don't show again",
+        gotIt: String = "Got it"
     ) {
         self.title = title
         self.cancel = cancel
@@ -52,6 +66,10 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         self.listening = listening
         self.speechUnavailable = speechUnavailable
         self.failed = failed
+        self.shakeTitle = shakeTitle
+        self.shakeBody = shakeBody
+        self.dontShowAgain = dontShowAgain
+        self.gotIt = gotIt
     }
 }
 #endif

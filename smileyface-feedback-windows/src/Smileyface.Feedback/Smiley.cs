@@ -134,6 +134,9 @@ internal sealed partial class Smiley : Grid
     /// <summary>The tester dragged it, its center to this point of the window.</summary>
     public event Action<Point>? Moved;
 
+    /// <summary>The tester let it go after dragging it.</summary>
+    public event Action? Dropped;
+
     /// <summary>The pointer or the focus came to it, or left it.</summary>
     public event Action<bool>? Hovered;
 
@@ -243,12 +246,17 @@ internal sealed partial class Smiley : Grid
     private void OnReleased(object sender, PointerRoutedEventArgs e)
     {
         var clicked = _pressed is not null && !_dragging;
+        var dropped = _pressed is not null && _dragging;
         ReleasePointerCapture(e.Pointer);
         Release();
         e.Handled = true;
         if (clicked)
         {
             Opened?.Invoke();
+        }
+        else if (dropped)
+        {
+            Dropped?.Invoke();
         }
     }
 

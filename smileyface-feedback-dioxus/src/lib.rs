@@ -65,6 +65,16 @@ pub struct SmileyfaceFeedbackTexts {
     pub open: String,
     /// The close button of the dialog, for screen readers.
     pub close: String,
+    /// The button beside the smiley that puts it back into the bottom right corner.
+    pub reset: String,
+    /// The title of the intro, which shows as the app opens.
+    pub smiley_title: String,
+    /// What the intro says.
+    pub smiley_body: String,
+    /// The checkbox of the intro that keeps it away from then on.
+    pub dont_show_again: String,
+    /// The button that closes the intro.
+    pub got_it: String,
 }
 
 impl Default for SmileyfaceFeedbackTexts {
@@ -84,6 +94,13 @@ impl Default for SmileyfaceFeedbackTexts {
             failed: "It could not be sent. Try again.".into(),
             open: "Send feedback".into(),
             close: "Close".into(),
+            reset: "Back to the corner".into(),
+            smiley_title: "Feedback, one click away".into(),
+            smiley_body: "Click the smiley on any page to tell us what should be different: draw on a screenshot, \
+                          then write or say it. Drag it anywhere; the arrow beside it puts it back."
+                .into(),
+            dont_show_again: "Don't show again".into(),
+            got_it: "Got it".into(),
         }
     }
 }
@@ -101,6 +118,7 @@ struct Options<'a> {
     locale: Option<&'a str>,
     platform: &'static str,
     texts: &'a SmileyfaceFeedbackTexts,
+    intro: bool,
 }
 
 /// The platform the app was built for, as every package of smileyface-feedback names it: web, macos, windows, linux,
@@ -144,6 +162,10 @@ pub fn SmileyfaceFeedback(
     /// What the feedback says.
     #[props(default)]
     texts: SmileyfaceFeedbackTexts,
+    /// Whether the intro shows as the app opens, a dialog in the middle of the window, once a session until the
+    /// tester ticks "Don't show again".
+    #[props(default = true)]
+    intro: bool,
 ) -> Element {
     let options = serde_json::to_string(&Options {
         url: &url,
@@ -155,6 +177,7 @@ pub fn SmileyfaceFeedback(
         locale: locale.as_deref(),
         platform: PLATFORM,
         texts: &texts,
+        intro,
     })
     .expect("the options are JSON");
 
@@ -217,6 +240,7 @@ mod tests {
             locale: None,
             platform: PLATFORM,
             texts: &texts,
+            intro: false,
         })
         .unwrap();
         assert_eq!(options["appVersion"], "1.2.3");
@@ -230,6 +254,9 @@ mod tests {
             options["texts"]["speechUnavailable"],
             "Speech recognition is not available."
         );
+        assert_eq!(options["texts"]["dontShowAgain"], "Don't show again");
+        assert_eq!(options["texts"]["gotIt"], "Got it");
+        assert_eq!(options["intro"], false);
     }
 
     #[test]

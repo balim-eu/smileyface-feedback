@@ -6,12 +6,18 @@ import android.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -29,6 +36,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +75,11 @@ private class Server(private val status: Int) : AutoCloseable {
 class FeedbackTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun freshLaunch() {
+        FeedbackStore.resetLaunch()
+    }
 
     /** Shakes once the app is drawn, which a test does only when asked, so there is a screenshot. */
     private fun shake(shakes: MutableSharedFlow<Unit>) {
@@ -192,5 +205,64 @@ class FeedbackTest {
         compose.onNodeWithContentDescription("Dictate").assertExists()
         compose.onNodeWithText("Cancel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Cancel")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun theIntroShowsAsTheAppOpensOnceUntilItIsKeptAway() {
+        var launch by mutableIntStateOf(0)
+        compose.setContent {
+            key(launch) {
+                SmileyfaceFeedback(url = "") { Box(Modifier.fillMaxSize()) }
+            }
+        }
+        compose.onNodeWithText("Shake it").assertIsDisplayed()
+        compose.onNodeWithText("Got it").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Shake it")).fetchSemanticsNodes().isEmpty() }
+
+        // The app anew in the same launch: not again.
+        compose.runOnIdle { launch++ }
+        compose.onNodeWithText("Shake it").assertDoesNotExist()
+
+        // The next launch: again, until "Don't show again" is ticked.
+        FeedbackStore.resetLaunch()
+        compose.runOnIdle { launch++ }
+        compose.onNodeWithText("Shake it").assertIsDisplayed()
+        compose.onNodeWithText("Don't show again").performClick()
+        compose.onNodeWithText("Got it").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Shake it")).fetchSemanticsNodes().isEmpty() }
+        FeedbackStore.resetLaunch()
+        compose.runOnIdle { launch++ }
+        compose.onNodeWithText("Shake it").assertDoesNotExist()
+    }
+
+    @Test
+    fun aShakeTakesTheIntroAwayAndOpensThePage() {
+        val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        compose.setContent {
+            SmileyfaceFeedback(url = "", shakes = shakes) { Box(Modifier.fillMaxSize()) }
+        }
+        compose.onNodeWithText("Shake it").assertIsDisplayed()
+        shake(shakes)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Cancel")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Shake it").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapBesideTheIntroTakesItAway() {
+        compose.setContent {
+            SmileyfaceFeedback(url = "") { Box(Modifier.fillMaxSize()) }
+        }
+        compose.onNodeWithText("Shake it").performClick()
+        compose.onNodeWithText("Shake it").assertIsDisplayed()
+        compose.onRoot().performTouchInput { click(Offset(10f, 10f)) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Shake it")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun withoutAnIntroThereIsNone() {
+        compose.setContent {
+            SmileyfaceFeedback(url = "", intro = false) { Box(Modifier.fillMaxSize()) }
+        }
+        compose.onNodeWithText("Shake it").assertDoesNotExist()
     }
 }

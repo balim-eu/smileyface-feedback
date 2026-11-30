@@ -2,8 +2,10 @@ import { captureWindow, toBitmap, type Screenshot } from './capture';
 import { FeedbackDialog } from './dialog';
 import styles from './feedback.css?inline';
 import { loadFonts } from './fonts';
+import { Intro } from './intro';
 import { sendFeedback, type SmileyfaceFeedbackUser } from './report';
 import { Smiley } from './smiley';
+import { hideIntro, introDue, markIntroShown } from './store';
 import { englishTexts, type SmileyfaceFeedbackTexts } from './texts';
 
 /** A value, or a function that gives it when the tester opens the feedback. */
@@ -30,6 +32,11 @@ export interface SmileyfaceFeedbackOptions {
 	osVersion?: string;
 	/** What the feedback says, English for what is not given. */
 	texts?: Partial<SmileyfaceFeedbackTexts>;
+	/**
+	 * Whether the intro shows as the page opens, a dialog in the middle of the window, once a session of the tab until
+	 * the tester ticks "Don't show again": unless false.
+	 */
+	intro?: boolean;
 	/**
 	 * Takes the screenshot of the window: the page rendered from its DOM unless given, e.g. by a desktop app with a
 	 * screenshot of its own.
@@ -81,10 +88,19 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 	let opening = false;
 	let attached = true;
 	const smiley = new Smiley(root, texts(), () => void open());
+	let intro: Intro | null = null;
+	if (options.intro !== false && introDue()) {
+		markIntroShown();
+		intro = new Intro(root, texts(), (dontShowAgain) => {
+			if (dontShowAgain) hideIntro();
+			intro = null;
+		});
+	}
 
 	async function open(): Promise<void> {
 		if (opening || dialog || !attached) return;
 		opening = true;
+		intro?.close();
 		smiley.hide();
 		try {
 			// The screenshot without the smiley: after a frame painted without it, for a capture of the app's own.
@@ -147,10 +163,12 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 		update(changes) {
 			current = { ...current, ...changes };
 			smiley.setTexts(texts());
+			intro?.setTexts(texts());
 		},
 		detach() {
 			if (!attached) return;
 			attached = false;
+			intro?.close();
 			dialog?.dispose();
 			smiley.destroy();
 			host.remove();

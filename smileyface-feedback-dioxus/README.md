@@ -9,6 +9,11 @@ The tester drags it anywhere in the window; a click takes a screenshot of the
 window, which zooms into a dialog in its middle, to draw on beside the
 message, typed or dictated.
 
+As the app opens, an intro in the middle of the window, over the dimmed app, says what the smiley does, with "Don't show
+again" and Got it: once each time the app starts, on the web once a session of the tab, until the tester ticks it. Where
+the tester drags the smiley stays for the next time; away from its corner, a button beside it puts it back. Beside the
+screenshot the message is as high as it, with the microphone and what went wrong or that it listens at its foot.
+
 ## Use
 
 Cargo takes the crate from the repository at its tag, with the script of
@@ -16,7 +21,7 @@ smileyface-feedback-web that the crate brings into the page:
 
 ```toml
 [dependencies]
-smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.2.1" }
+smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.3.0" }
 ```
 
 Put it where it lives as long as the app, e.g. in the layout of the router,
@@ -47,6 +52,7 @@ rsx! {
 | `user`         | none: `SmileyfaceFeedbackUser { id, email }` of the signed-in user    |
 | `locale`       | the `lang` of the page: the language of the app, to dictate in        |
 | `texts`        | English: `SmileyfaceFeedbackTexts { title: …, ..Default::default() }` |
+| `intro`        | true: the intro as the app opens; false leaves it out                 |
 
 It posts what every package of smileyface-feedback posts, with `platform` the
 one the app was built for: `web`, `macos`, `windows`, `linux`, `ios` or

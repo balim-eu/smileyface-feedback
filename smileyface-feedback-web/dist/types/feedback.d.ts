@@ -25,6 +25,11 @@ export interface SmileyfaceFeedbackOptions {
     /** What the feedback says, English for what is not given. */
     texts?: Partial<SmileyfaceFeedbackTexts>;
     /**
+     * Whether the intro shows as the page opens, a dialog in the middle of the window, once a session of the tab until
+     * the tester ticks "Don't show again": unless false.
+     */
+    intro?: boolean;
+    /**
      * Takes the screenshot of the window: the page rendered from its DOM unless given, e.g. by a desktop app with a
      * screenshot of its own.
      */

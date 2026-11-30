@@ -172,12 +172,40 @@ private func image(width: Int, height: Int, red: CGFloat, green: CGFloat, blue: 
 @Test func theDialogPutsTheMessageBesideTheScreenshotWhenItIsWide() {
     let wide = DialogLayout(window: CGSize(width: 1440, height: 900), ratio: 1.6)
     #expect(wide.wide)
-    #expect(wide.card == 1040)
+    #expect(wide.card == 1080)
     #expect(abs(wide.screenshot.width / wide.screenshot.height - 1.6) < 0.01)
-    #expect(wide.screenshot.width <= 1040 - 48 - 324)
+    #expect(wide.screenshot.width <= 1080 - 48 - 24 - DialogLayout.composerWidth)
     let narrow = DialogLayout(window: CGSize(width: 700, height: 900), ratio: 1.6)
     #expect(!narrow.wide)
     #expect(narrow.screenshot.width <= 700 - 64 - 48)
+}
+
+@MainActor
+@Test func theStoreKeepsWhereTheSmileyIsAndWhetherTheIntroShows() throws {
+    let suite = "smileyface-feedback-tests"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defaults.removePersistentDomain(forName: suite)
+    FeedbackStore.defaults = defaults
+    FeedbackStore.resetLaunch()
+    defer {
+        FeedbackStore.defaults = .standard
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    #expect(FeedbackStore.position == SmileyPlace.corner)
+    FeedbackStore.position = CGPoint(x: 0.25, y: 0.5)
+    #expect(FeedbackStore.position == CGPoint(x: 0.25, y: 0.5))
+    FeedbackStore.position = SmileyPlace.corner
+    #expect(defaults.object(forKey: "smileyface-feedback.position.x") == nil)
+
+    #expect(FeedbackStore.introDue)
+    FeedbackStore.markIntroShown()
+    #expect(!FeedbackStore.introDue, "the same launch")
+    FeedbackStore.resetLaunch()
+    #expect(FeedbackStore.introDue, "the next launch")
+    FeedbackStore.hideIntro()
+    FeedbackStore.resetLaunch()
+    #expect(!FeedbackStore.introDue, "kept away")
 }
 
 @MainActor

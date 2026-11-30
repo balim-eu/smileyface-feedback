@@ -17,6 +17,9 @@ struct Palette: Equatable {
     var accent = Color(hex: 0xFFC93C)
     var onAccent = Color(hex: 0x141414)
     var error: Color
+    /// The border of the message while it has the focus, and the ring around it.
+    var focus = Color(hex: 0xD9A300)
+    var focusRing = Color(hex: 0xFFC93C, opacity: 0.35)
     var dark: Bool
 
     static let light = Palette(
@@ -29,7 +32,8 @@ struct Palette: Equatable {
         background: Color(hex: 0x141414), surface: Color(hex: 0x1E1D1B), text: Color(hex: 0xFBFAF6),
         muted: Color(hex: 0xB8B4A8), line: Color(hex: 0x3A3833),
         shadow: Color(hex: 0x000000, opacity: 0.5), barrier: Color(hex: 0x000000, opacity: 0.6),
-        error: Color(hex: 0xFF6467), dark: true)
+        error: Color(hex: 0xFF6467), focus: Color(hex: 0xFFC93C), focusRing: Color(hex: 0xFFC93C, opacity: 0.25),
+        dark: true)
 
     static func of(_ scheme: ColorScheme) -> Palette { scheme == .dark ? .dark : .light }
 }

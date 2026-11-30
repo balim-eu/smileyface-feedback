@@ -2,26 +2,29 @@
 import SwiftUI
 
 /// The sizes of the dialog in a window of [window] for a screenshot of
-/// [ratio]: the screenshot beside the message from a width of 760 on, under
-/// the message below it, as large as the window lets it be.
+/// [ratio]: the screenshot beside the message from a width of 760 on, the
+/// message as high as the screenshot there, else the message below it; as
+/// large as the window lets it be.
 struct DialogLayout: Equatable {
-    static let composerWidth: CGFloat = 300
-    static let padding = EdgeInsets(top: 20, leading: 28, bottom: 20, trailing: 20)
+    static let composerWidth: CGFloat = 340
+    static let padding = EdgeInsets(top: 20, leading: 24, bottom: 24, trailing: 24)
+    /// The height of the message under the screenshot: three lines, and its foot.
+    static let narrowComposer: CGFloat = 3 * 22 + 6 + 36 + 22
 
     var card: CGFloat
     var wide: Bool
     var screenshot: CGSize
 
     init(window: CGSize, ratio: CGFloat) {
-        card = max(0, min(window.width - 64, 1040))
+        card = max(0, min(window.width - 64, 1080))
         wide = card >= 760
         let height = max(0, min(window.height - 64, 760))
         // The header, the inks, the footer, their gaps and the padding.
-        let chrome: CGFloat = 40 + 16 + 14 + 44 + 16 + 44 + 40
+        let chrome: CGFloat = 40 + 16 + 14 + 44 + 16 + 44 + 44
         let width =
             card - Self.padding.leading - Self.padding.trailing - (wide ? 24 + Self.composerWidth : 0)
         let room = CGSize(
-            width: max(0, width), height: max(0, height - chrome - (wide ? 0 : 14 + 120)))
+            width: max(0, width), height: max(0, height - chrome - (wide ? 0 : 14 + Self.narrowComposer)))
         let fitted =
             room.width / max(ratio, 0.01) <= room.height
             ? CGSize(width: room.width, height: room.width / max(ratio, 0.01))
@@ -98,15 +101,14 @@ struct FeedbackDialog: View {
                         Tools(session: session, texts: texts, palette: palette)
                     }
                     .frame(maxWidth: .infinity)
-                    Composer(
-                        session: session, texts: texts, palette: palette, lines: 9, writing: $writing
-                    )
-                    .frame(width: DialogLayout.composerWidth)
+                    Composer(session: session, texts: texts, palette: palette, writing: $writing)
+                        .frame(width: DialogLayout.composerWidth, height: max(200, layout.screenshot.height))
                 }
             } else {
                 slot(layout).frame(maxWidth: .infinity)
                 Tools(session: session, texts: texts, palette: palette).frame(maxWidth: .infinity)
-                Composer(session: session, texts: texts, palette: palette, lines: 3, writing: $writing)
+                Composer(session: session, texts: texts, palette: palette, writing: $writing)
+                    .frame(height: DialogLayout.narrowComposer)
             }
             HStack(spacing: 8) {
                 Keycaps(keys: ["⌘", "Return"], palette: palette)
@@ -245,58 +247,48 @@ struct Tools: View {
     }
 }
 
-/// The message, typed or dictated, and above it what went wrong or that it
-/// listens.
+/// The message, typed or dictated, in a field with what went wrong or that
+/// it listens and the microphone at its foot. It fills the height it has:
+/// beside the screenshot as high as it, under it a few lines.
 struct Composer: View {
     @Bindable var session: FeedbackSession
     let texts: SmileyfaceFeedbackTexts
     let palette: Palette
-    let lines: Int
     var writing: FocusState<Bool>.Binding
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let (note, color) = note {
-                Text(note).font(Fonts.text(13)).foregroundStyle(color)
-            }
-            HStack(alignment: .bottom, spacing: 8) {
-                TextEditor(text: $session.message)
-                    .font(Fonts.text(16))
-                    .textEditorStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .focused(writing)
-                    .disabled(session.sending)
-                    .frame(height: CGFloat(lines) * 22)
-                    .overlay(alignment: .topLeading) {
-                        if session.message.isEmpty {
-                            Text(texts.message)
-                                .font(Fonts.text(16))
-                                .foregroundStyle(palette.muted)
-                                .padding(.leading, 5)
-                                .allowsHitTesting(false)
-                        }
+        let focused = writing.wrappedValue
+        VStack(alignment: .leading, spacing: 6) {
+            TextEditor(text: $session.message)
+                .font(Fonts.text(16))
+                .lineSpacing(3)
+                .textEditorStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .focused(writing)
+                .disabled(session.sending)
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    if session.message.isEmpty {
+                        Text(texts.message)
+                            .font(Fonts.text(16))
+                            .foregroundStyle(palette.muted)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(palette.background)
-                            .stroke(
-                                writing.wrappedValue ? palette.text : palette.line,
-                                lineWidth: writing.wrappedValue ? 1.5 : 1)
-                    )
+                }
+            HStack(spacing: 8) {
+                Text(note?.0 ?? "")
+                    .font(Fonts.text(13, .medium))
+                    .foregroundStyle(note?.1 ?? palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
                     Task { await session.dictate() }
                 } label: {
                     Image(systemName: session.dictation.listening ? "stop.fill" : "mic")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(session.dictation.listening ? .white : palette.text)
-                        .frame(width: 44, height: 44)
-                        .background(
-                            Circle()
-                                .fill(session.dictation.listening ? palette.error : palette.background)
-                                .stroke(session.dictation.listening ? palette.error : palette.line)
-                        )
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(session.dictation.listening ? palette.error : .clear))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -304,6 +296,22 @@ struct Composer: View {
                 .accessibilityLabel(session.dictation.listening ? texts.stopDictating : texts.dictate)
             }
         }
+        .padding(EdgeInsets(top: 14, leading: 12, bottom: 8, trailing: 8))
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(palette.background)
+                .stroke(focused ? palette.focus : palette.line)
+        }
+        // The ring around it while it has the focus.
+        .background {
+            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                .fill(palette.focusRing)
+                .padding(-3)
+                .opacity(focused ? 1 : 0)
+        }
+        .animation(.easeOut(duration: 0.15), value: focused)
+        .contentShape(Rectangle())
+        .onTapGesture { writing.wrappedValue = true }
     }
 
     private var note: (String, Color)? {
@@ -368,9 +376,8 @@ struct SendButtonStyle: ButtonStyle {
             .foregroundStyle(palette.onAccent)
             .padding(.horizontal, 16)
             .padding(.vertical, 7)
-            .background(
-                Capsule().fill(fill).strokeBorder(palette.dark ? fill : palette.text, lineWidth: 2)
-            )
+            .background(Capsule().fill(fill))
+            .overlay(Capsule().strokeBorder(palette.dark ? fill : palette.text, lineWidth: 2))
             .opacity(enabled ? 1 : 0.45)
             .contentShape(Capsule())
             .contentShape(.focusEffect, Capsule())

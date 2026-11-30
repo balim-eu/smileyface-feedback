@@ -8,8 +8,14 @@ struct SmileyPlace: Equatable {
     static let diameter: CGFloat = 48
     static let margin: CGFloat = 20
 
-    /// The bottom right at first.
-    var at = CGPoint(x: 1, y: 1)
+    /// The bottom right corner, where the smiley starts.
+    static let corner = CGPoint(x: 1, y: 1)
+
+    /// Where the tester put it, else the bottom right.
+    var at = corner
+
+    /// Whether it is out of its corner.
+    var away: Bool { at != Self.corner }
 
     /// The room of the smiley's center in a window of [size].
     static func room(in size: CGSize) -> CGRect {
@@ -37,8 +43,13 @@ struct SmileyPlace: Equatable {
 }
 
 /// The smiley over the window: it pulses and twinkles, the tester drags it
-/// anywhere in the window, and a click opens the feedback.
+/// anywhere in the window, and a click opens the feedback. Where the tester
+/// puts it stays for the next time; away from its corner, a button beside it
+/// puts it back.
 struct SmileyLayer: View {
+    static let resetSize: CGFloat = 28
+    static let resetGap: CGFloat = 6
+
     @Binding var place: SmileyPlace
     let size: CGSize
     let palette: Palette
@@ -53,9 +64,31 @@ struct SmileyLayer: View {
     var body: some View {
         let center = place.center(in: size)
         let onRight = center.x > size.width / 2
-        let lifted = hovered || dragging
+        ZStack {
+            if place.away && !dragging {
+                ResetButton(label: texts.reset, palette: palette, action: reset)
+                    .position(
+                        x: center.x
+                            + (onRight ? -1 : 1) * (SmileyPlace.diameter / 2 + Self.resetGap + Self.resetSize / 2),
+                        y: center.y
+                    )
+                    .transition(.opacity)
+            }
+            face(center: center, onRight: onRight)
+        }
+    }
 
-        SmileyFace(palette: palette, lifted: lifted, animated: !reduceMotion)
+    /// Puts the smiley back into its corner, gliding there, and forgets where it was.
+    private func reset() {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { place = SmileyPlace() }
+        FeedbackStore.position = SmileyPlace.corner
+    }
+
+    private func face(center: CGPoint, onRight: Bool) -> some View {
+        let lifted = hovered || dragging
+        let labelGap = 10 + (place.away ? Self.resetGap + Self.resetSize : 0)
+
+        return SmileyFace(palette: palette, lifted: lifted, animated: !reduceMotion)
             .scaleEffect(dragging ? 1.12 : hovered ? 1.06 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: lifted)
             .overlay(alignment: onRight ? .trailing : .leading) {
@@ -68,8 +101,8 @@ struct SmileyLayer: View {
                     .fixedSize()
                     .offset(
                         x: onRight
-                            ? -(SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + 10)
-                            : SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + 10
+                            ? -(SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + labelGap)
+                            : SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + labelGap
                     )
                     .opacity(hovered && !dragging ? 1 : 0)
                     .animation(.easeOut(duration: 0.15), value: hovered && !dragging)
@@ -92,7 +125,11 @@ struct SmileyLayer: View {
                             in: size)
                     }
                     .onEnded { _ in
-                        if !dragging { onOpen() }
+                        if dragging {
+                            FeedbackStore.position = place.at
+                        } else {
+                            onOpen()
+                        }
                         grabbed = nil
                         dragging = false
                     }

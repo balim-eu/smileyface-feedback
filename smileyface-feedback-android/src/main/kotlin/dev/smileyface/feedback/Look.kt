@@ -22,6 +22,8 @@ internal data class Palette(
     val muted: Color,
     val line: Color,
     val shadow: Color,
+    /** Over the app behind the intro. */
+    val barrier: Color,
     val error: Color,
     val dark: Boolean,
     val accent: Color = Color(0xFFFFC93C),
@@ -35,6 +37,7 @@ internal data class Palette(
             muted = Color(0xFF6E6B62),
             line = Color(0xFFE6E3DA),
             shadow = Color(0x29141414),
+            barrier = Color(0x52141414),
             error = Color(0xFFD92D20),
             dark = false,
         )
@@ -46,6 +49,7 @@ internal data class Palette(
             muted = Color(0xFFB8B4A8),
             line = Color(0xFF3A3833),
             shadow = Color(0x80000000),
+            barrier = Color(0x99000000),
             error = Color(0xFFFF6467),
             dark = true,
         )

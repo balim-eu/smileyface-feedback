@@ -83,6 +83,48 @@ public class FeedbackTests
         Assert.Empty(server.Received);
     }
 
+    [Fact]
+    public void TheStoreKeepsWhereTheSmileyIsAndWhetherTheIntroShows()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"smileyface-feedback-{Guid.NewGuid():N}", "app.json");
+        try
+        {
+            FeedbackStore.ResetLaunch();
+            var store = new FeedbackStore(path);
+            Assert.Equal(SmileyPlace.Corner, store.Position);
+            store.Position = new SmileyPlace(0.25, 0.5);
+            Assert.Equal(new SmileyPlace(0.25, 0.5), new FeedbackStore(path).Position);
+            Assert.True(new SmileyPlace(0.25, 0.5).IsAway);
+            Assert.False(SmileyPlace.Corner.IsAway);
+
+            Assert.True(store.IntroDue);
+            FeedbackStore.MarkIntroShown();
+            Assert.False(store.IntroDue);
+            FeedbackStore.ResetLaunch();
+            Assert.True(store.IntroDue);
+            store.HideIntro();
+            FeedbackStore.ResetLaunch();
+            Assert.False(new FeedbackStore(path).IntroDue);
+            Assert.Equal(new SmileyPlace(0.25, 0.5), store.Position);
+        }
+        finally
+        {
+            FeedbackStore.ResetLaunch();
+            Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheMessageIsAsHighAsTheScreenshotBesideIt()
+    {
+        var wide = DialogLayout.Of(1440, 900, 1.6);
+        Assert.True(wide.Wide);
+        Assert.Equal(Math.Max(200, wide.ScreenshotHeight), wide.ComposerHeight);
+        var narrow = DialogLayout.Of(700, 900, 1.6);
+        Assert.False(narrow.Wide);
+        Assert.Equal(DialogLayout.NarrowComposerHeight, narrow.ComposerHeight);
+    }
+
     /// <summary>The RGB of the pixels of a PNG of <see cref="FeedbackImage"/>, read back.</summary>
     private static (int Width, byte[] Rgb) Decode(byte[] png)
     {
@@ -135,7 +177,7 @@ public class FeedbackTests
     {
         var wide = DialogLayout.Of(1440, 900, 1.6);
         Assert.True(wide.Wide);
-        Assert.Equal(1040, wide.Card);
+        Assert.Equal(1080, wide.Card);
         Assert.InRange(wide.ScreenshotWidth / wide.ScreenshotHeight, 1.59, 1.61);
         Assert.False(DialogLayout.Of(700, 900, 1.6).Wide);
     }
