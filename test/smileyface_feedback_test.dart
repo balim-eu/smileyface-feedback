@@ -1,26 +1,69 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:smileyface_feedback/smileyface_feedback.dart';
+import 'package:smileyface_feedback/src/page.dart';
 import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart';
 
-class _Paths extends Fake
-    with MockPlatformInterfaceMixin
-    implements PathProviderPlatform {
-  _Paths(this.support);
+final _url = Uri.parse('https://api.example.com/v1/feedback');
 
-  final String support;
+Future<void> _pumpApp(WidgetTester tester, Stream<void> shakes) async {
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: const Color(0xFFFFC93C),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            builder(context),
+      ),
+      builder: (context, child) => SmileyfaceFeedback(
+        url: _url,
+        shakes: shakes,
+        route: () => '/collections/42',
+        user: () => (id: 'user-1', email: 'tester@example.com'),
+        child: child!,
+      ),
+      home: const Center(child: Text('Home')),
+    ),
+  );
+}
 
-  @override
-  Future<String?> getApplicationSupportPath() async => support;
+Future<void> _shake(WidgetTester tester, StreamController<void> shakes) async {
+  shakes.add(null);
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 300)),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _send(WidgetTester tester, http.Client client) async {
+  await tester.enterText(find.byType(EditableText), ' The button is cut off ');
+  await tester.pump();
+  await tester.runAsync(
+    () => http.runWithClient(() async {
+      await tester.tap(find.text('Send'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }, () => client),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Lets the speech recognition work in real time until [done].
+Future<void> _settle(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 40 && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
 }
 
 class _Speech extends Fake
@@ -55,7 +98,7 @@ class _Speech extends Fake
   @override
   Future<bool> listen({
     String? localeId,
-    // The platform interface leaves them untyped.
+    // The platform interface leaves it untyped.
     // ignore: type_annotate_public_apis
     partialResults = true,
     // The platform interface leaves it untyped.
@@ -68,6 +111,14 @@ class _Speech extends Fake
     SpeechListenOptions? options,
   }) async {
     onStatus?.call('listening');
+    onTextRecognition?.call(
+      jsonEncode({
+        'alternates': [
+          {'recognizedWords': 'the total is wrong', 'confidence': 0.9},
+        ],
+        'resultType': 0,
+      }),
+    );
     return true;
   }
 
@@ -78,374 +129,244 @@ class _Speech extends Fake
   Future<void> cancel() async => onStatus?.call('notListening');
 }
 
-final Finder _send = find.byIcon(FLucideIcons.arrowUp);
-
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  late Directory support;
-  late File marker;
-  MockStreamHandlerEventSink? sensor;
-
-  setUpAll(() {
+  setUp(() {
     PackageInfo.setMockInitialValues(
       appName: 'Shop',
-      packageName: 'com.example.shop',
-      version: '1.0.0',
-      buildNumber: '7',
+      packageName: 'com.example.shop.staging',
+      version: '1.4.0',
+      buildNumber: '212',
       buildSignature: '',
     );
-  });
-
-  setUp(() {
-    HttpOverrides.global = null;
-    support = Directory.systemTemp.createTempSync('smileyface_feedback');
-    marker = File('${support.path}/feedback/intro_seen');
-    PathProviderPlatform.instance = _Paths(support.path);
     SpeechToTextPlatform.instance = _Speech();
-    sensor = null;
-    messenger
-      ..setMockMethodCallHandler(
-        const MethodChannel('dev.fluttercommunity.plus/sensors/method'),
-        (_) async => null,
-      )
-      ..setMockStreamHandler(
-        const EventChannel('dev.fluttercommunity.plus/sensors/accelerometer'),
-        MockStreamHandler.inline(
-          onListen: (_, events) {
-            sensor = events;
-          },
-        ),
-      );
   });
 
-  tearDown(() => support.deleteSync(recursive: true));
+  testWidgets('a shake opens the feedback, Cancel closes it', (tester) async {
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
 
-  /// Lets real async work, like decoding images or HTTP, run until [done].
-  Future<void> settle(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 40 && !done(); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
+    await _shake(tester, shakes);
+    expect(find.byType(FeedbackPage), findsOneWidget);
+    expect(find.text('Draw on the screenshot'), findsOneWidget);
 
-  /// Animations take a frame to start: one more after them.
-  Future<void> frames(WidgetTester tester) async {
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackPage), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('Send waits for a message', (tester) async {
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
+    await _shake(tester, shakes);
+
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackPage), findsOneWidget);
+  });
+
+  testWidgets('Send posts the feedback to the url and closes the page', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return http.Response('', 201);
+    });
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
+    await _shake(tester, shakes);
+
+    await tester.drag(
+      find.byType(RawImage),
+      const Offset(40, 40),
+      warnIfMissed: false,
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
-  }
+    await _send(tester, client);
 
-  Future<void> start(
-    WidgetTester tester, {
-    String url = 'http://127.0.0.1:1/feedback',
-    Widget child = const ColoredBox(color: Color(0xFF00FF00)),
-  }) async {
-    // Widget tests run as Android, which can be shaken.
+    expect(requests, hasLength(1));
+    final request = requests.single;
+    expect(request.method, 'POST');
+    expect(request.url, _url);
+    final body = latin1.decode(request.bodyBytes);
+    String field(String name) =>
+        RegExp('name="$name"\r\n\r\n([^\r]*)\r\n').firstMatch(body)!.group(1)!;
+    expect(field('message'), 'The button is cut off');
+    expect(field('appVersion'), '1.4.0');
+    expect(field('buildNumber'), '212');
+    expect(field('stage'), 'staging');
+    expect(field('platform'), 'android');
+    expect(field('locale'), 'en');
+    expect(field('route'), '/collections/42');
+    expect(field('userId'), 'user-1');
+    expect(field('email'), 'tester@example.com');
+    expect(DateTime.parse(field('sentAt')).isUtc, isTrue);
+    expect(body, contains('name="screenshot"; filename="screenshot.png"'));
+    expect(body, contains('\x89PNG'));
+    expect(find.byType(FeedbackPage), findsNothing);
+  });
+
+  testWidgets('a failed send keeps the page open and says so', (tester) async {
+    final client = MockClient((request) async => http.Response('', 500));
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
+    await _shake(tester, shakes);
+
+    await _send(tester, client);
+
+    expect(find.byType(FeedbackPage), findsOneWidget);
+    expect(find.text('It could not be sent. Try again.'), findsOneWidget);
+    expect(find.text('Send'), findsOneWidget);
+  });
+
+  testWidgets('back closes the feedback, but not while it is sending', (
+    tester,
+  ) async {
+    final response = Completer<http.Response>();
+    final client = MockClient((request) => response.future);
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
+
+    await _shake(tester, shakes);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackPage), findsNothing);
+
+    await _shake(tester, shakes);
+    await _send(tester, client);
+    expect(find.text('Sending…'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackPage), findsOneWidget);
+
+    response.complete(http.Response('', 201));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackPage), findsNothing);
+  });
+
+  testWidgets('dictates the message', (tester) async {
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await _pumpApp(tester, shakes.stream);
+    await _shake(tester, shakes);
+
+    await tester.enterText(find.byType(EditableText), 'Checkout:');
+    final listening = find.text('Listening…');
+    await tester.tap(find.bySemanticsLabel('Dictate'));
+    await _settle(tester, () => listening.evaluate().isNotEmpty);
+    expect(listening, findsOneWidget);
+    expect(find.text('Checkout: the total is wrong'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Stop dictating'));
+    await _settle(tester, () => listening.evaluate().isEmpty);
+    expect(listening, findsNothing);
+    expect(find.bySemanticsLabel('Dictate'), findsOneWidget);
+  });
+
+  testWidgets("the route is the router's location unless given", (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return http.Response('', 201);
+    });
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
     await tester.pumpWidget(
-      SmileyfaceFeedback(
-        url: url,
-        stage: 'staging',
-        database: () => {
-          'cart': {'items': 2},
-        },
-        child: child,
+      WidgetsApp.router(
+        color: const Color(0xFFFFC93C),
+        routerConfig: RouterConfig(
+          routeInformationProvider: PlatformRouteInformationProvider(
+            initialRouteInformation: RouteInformation(
+              uri: Uri.parse('/collections/42'),
+            ),
+          ),
+          routeInformationParser: _Parser(),
+          routerDelegate: _Delegate(),
+        ),
+        builder: (context, child) =>
+            SmileyfaceFeedback(url: _url, shakes: shakes.stream, child: child!),
       ),
     );
-    await tester.pump();
-  }
+    await tester.pumpAndSettle();
 
-  Future<void> intro(WidgetTester tester) async {
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(milliseconds: 300));
-  }
+    await _shake(tester, shakes);
+    await _send(tester, client);
 
-  Future<void> shake(WidgetTester tester) async {
-    // ShakeDetector ignores shakes in the first 500 ms of real time.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 600)),
-    );
-    sensor!.success(<double>[40, 40, 40, 0]);
-    await settle(tester, () => _send.evaluate().isNotEmpty);
-    await tester.pump(const Duration(milliseconds: 400));
-  }
+    final body = latin1.decode(requests.single.bodyBytes);
+    expect(body, contains('name="route"\r\n\r\n/collections/42\r\n'));
+    expect(body, isNot(contains('name="userId"')));
+  });
 
-  Future<void> open(WidgetTester tester, {String? url}) async {
-    marker.createSync(recursive: true);
-    if (url == null) {
-      await start(tester);
-    } else {
-      await start(tester, url: url);
-    }
-    await tester.pump(const Duration(seconds: 2));
-    await shake(tester);
-    expect(_send, findsOneWidget);
-  }
-
-  FButton button(WidgetTester tester, Finder icon) => tester.widget<FButton>(
-    find.ancestor(of: icon, matching: find.byType(FButton)).first,
-  );
-
-  group('intro', () {
-    testWidgets('shows after a second and Skip ends it for good', (
-      tester,
-    ) async {
-      await start(tester);
-      expect(find.text('Shake it'), findsNothing);
-      await intro(tester);
-      expect(find.text('Shake it'), findsOneWidget);
-      await tester.tap(find.text('Skip'));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Shake it'), findsNothing);
-      expect(marker.existsSync(), isTrue);
-    });
-
-    testWidgets('shows no more once seen', (tester) async {
-      marker.createSync(recursive: true);
-      await start(tester);
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.text('Shake it'), findsNothing);
-    });
-
-    testWidgets('blocks taps on the app until it ends', (tester) async {
-      var tapped = false;
-      await start(
-        tester,
-        child: GestureDetector(
-          onTap: () => tapped = true,
-          child: const ColoredBox(color: Color(0xFF00FF00)),
+  testWidgets('the texts can be translated', (tester) async {
+    final shakes = StreamController<void>();
+    addTearDown(shakes.close);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFC93C),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              builder(context),
         ),
-      );
-      await intro(tester);
-      await tester.tapAt(const Offset(5, 5));
-      expect(tapped, isFalse);
-      await tester.tap(find.text('Skip'));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tapAt(const Offset(5, 5));
-      expect(tapped, isTrue);
-    });
-
-    testWidgets('a shake ends it and opens the feedback', (tester) async {
-      await start(tester);
-      await intro(tester);
-      await shake(tester);
-      expect(find.text('Shake it'), findsNothing);
-      expect(marker.existsSync(), isTrue);
-      expect(_send, findsOneWidget);
-    });
-
-    testWidgets('back ends it', (tester) async {
-      await start(tester);
-      await intro(tester);
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(find.text('Shake it'), findsNothing);
-      expect(marker.existsSync(), isTrue);
-    });
-
-    testWidgets("the texts are the config's", (tester) async {
-      await tester.pumpWidget(
-        const SmileyfaceFeedback(
-          url: 'http://127.0.0.1:1/feedback',
-          config: SmileyfaceFeedbackConfig(
-            texts: SmileyfaceFeedbackTexts(introTitle: 'Schüttel es'),
+        builder: (context, child) => SmileyfaceFeedback(
+          url: _url,
+          shakes: shakes.stream,
+          texts: const SmileyfaceFeedbackTexts(
+            title: 'Rückmeldung',
+            cancel: 'Abbrechen',
           ),
-          child: SizedBox(),
+          child: child!,
         ),
-      );
-      await intro(tester);
-      expect(find.text('Schüttel es'), findsOneWidget);
-    });
+        home: const SizedBox(),
+      ),
+    );
+
+    await _shake(tester, shakes);
+    expect(find.text('Rückmeldung'), findsOneWidget);
+    expect(find.text('Abbrechen'), findsOneWidget);
   });
+}
 
-  group('sheet', () {
-    testWidgets('attaches the screenshot, which the editor removes', (
-      tester,
-    ) async {
-      await open(tester);
-      expect(button(tester, _send).onPress, isNull, reason: 'nothing to send');
-      expect(find.bySemanticsLabel('Remove the screenshot'), findsNothing);
-      await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-      await tester.pump();
-      expect(find.bySemanticsLabel('Remove the screenshot'), findsOneWidget);
-      expect(button(tester, _send).onPress, isNotNull);
-      await tester.tap(find.bySemanticsLabel('Draw on the screenshot').last);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Done'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Remove the screenshot'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Done'), findsNothing);
-      expect(find.bySemanticsLabel('Remove the screenshot'), findsNothing);
-      await tester.pump(const Duration(seconds: 1));
-    });
+class _Parser extends RouteInformationParser<Uri> {
+  @override
+  Future<Uri> parseRouteInformation(RouteInformation routeInformation) =>
+      SynchronousFuture(routeInformation.uri);
+}
 
-    testWidgets('the badge removes the screenshot, the button draws on it', (
-      tester,
-    ) async {
-      await open(tester);
-      await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Remove the screenshot'));
-      await tester.pump();
-      expect(find.bySemanticsLabel('Remove the screenshot'), findsNothing);
-      expect(button(tester, _send).onPress, isNull);
-      await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-      await tester.pump();
-      await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Done'), findsOneWidget);
-      await tester.tap(find.text('Done'));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.bySemanticsLabel('Remove the screenshot'), findsOneWidget);
-    });
+class _Delegate extends RouterDelegate<Uri>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Uri> {
+  @override
+  final navigatorKey = GlobalKey<NavigatorState>();
 
-    testWidgets('dictates', (tester) async {
-      await open(tester);
-      await tester.tap(find.byIcon(FLucideIcons.mic));
-      await settle(tester, () => find.text('Listening…').evaluate().isNotEmpty);
-      expect(find.text('Listening…'), findsOneWidget);
-      expect(button(tester, _send).onPress, isNull, reason: 'while listening');
-      await tester.tap(find.byIcon(FLucideIcons.square));
-      await settle(tester, () => find.text('Listening…').evaluate().isEmpty);
-      expect(find.byIcon(FLucideIcons.mic), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-    });
+  @override
+  Future<void> setNewRoutePath(Uri configuration) => SynchronousFuture(null);
 
-    for (final ok in [true, false]) {
-      testWidgets(ok ? 'sends and closes' : 'says when sending failed', (
-        tester,
-      ) async {
-        final server = (await tester.runAsync(
-          () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-        ))!;
-        final bodies = <String>[];
-        final types = <String?>[];
-        server.listen((request) async {
-          types.add(request.headers.contentType?.mimeType);
-          bodies.add(await latin1.decoder.bind(request).join());
-          request.response.statusCode = ok ? 201 : 500;
-          await request.response.close();
-        });
-        addTearDown(() => tester.runAsync(server.close));
-        await open(tester, url: 'http://127.0.0.1:${server.port}/feedback');
-        await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-        await tester.enterText(
-          find.byType(EditableText),
-          'Pay twice breaks checkout',
-        );
-        await tester.pump();
-        await tester.tap(_send);
-        await tester.pump();
-        final result = ok
-            ? find.text('Thanks, your feedback was sent.')
-            : find.textContaining("Couldn't send");
-        await settle(tester, () => result.evaluate().isNotEmpty);
-        expect(result, findsOneWidget);
-        expect(types.single, 'multipart/form-data');
-        final body = bodies.single;
-        for (final part in [
-          'name="message"',
-          'Pay twice breaks checkout',
-          'name="report"; filename="report.json"',
-          'name="widget_tree"; filename="widget_tree.txt"',
-          'name="screenshot"; filename="screenshot.png"',
-        ]) {
-          expect(body, contains(part));
-        }
-        final report = jsonDecode(
-          RegExp(
-            r'filename="report.json"\r\n(?:[^\r\n]+\r\n)*\r\n(.*?)\r\n--',
-            dotAll: true,
-          ).firstMatch(body)![1]!,
-        ) as Map<String, dynamic>;
-        expect(report['app'], {
-          'packageName': 'com.example.shop',
-          'version': '1.0.0',
-          'buildNumber': '7',
-          'stage': 'staging',
-        });
-        expect(report['device'], containsPair('platform', 'android'));
-        expect(report['database'], {
-          'cart': {'items': 2},
-        });
-        expect(report, contains('blocs'));
-        if (ok) {
-          await tester.pump(const Duration(milliseconds: 1500));
-          await frames(tester);
-          expect(_send, findsNothing);
-        } else {
-          expect(button(tester, _send).onPress, isNotNull, reason: 'retry');
-        }
-        await tester.pump(const Duration(seconds: 4));
-      });
-    }
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: navigatorKey,
+    pages: const [_Home()],
+    onDidRemovePage: (page) {},
+  );
+}
 
-    testWidgets('a drag down closes it, a short one springs back', (
-      tester,
-    ) async {
-      await open(tester);
-      final handle = tester.getTopLeft(_send) - const Offset(0, 16);
-      await tester.timedDragFrom(
-        handle,
-        const Offset(0, 20),
-        const Duration(milliseconds: 600),
-      );
-      await frames(tester);
-      expect(_send, findsOneWidget);
-      await tester.timedDragFrom(
-        handle,
-        const Offset(0, 200),
-        const Duration(milliseconds: 800),
-      );
-      await frames(tester);
-      expect(_send, findsNothing);
-    });
+class _Home extends Page<void> {
+  const new();
 
-    testWidgets('a tap above closes the keyboard first, then the sheet', (
-      tester,
-    ) async {
-      await open(tester);
-      await tester.showKeyboard(find.byType(EditableText));
-      await tester.pump();
-      await tester.tapAt(const Offset(200, 100));
-      await frames(tester);
-      expect(_send, findsOneWidget);
-      expect(tester.testTextInput.isVisible, isFalse);
-      await tester.tapAt(const Offset(200, 100));
-      await frames(tester);
-      expect(_send, findsNothing);
-    });
-
-    testWidgets('back closes the editor first, then the sheet', (tester) async {
-      await open(tester);
-      await tester.tap(find.byIcon(FLucideIcons.imagePlus));
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Draw on the screenshot').last);
-      await tester.pump();
-      expect(find.text('Done'), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(find.text('Done'), findsNothing);
-      expect(_send, findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await frames(tester);
-      expect(_send, findsNothing);
-    });
-  });
-
-  test('isSupported on Android and iOS only', () {
-    for (final (platform, supported) in [
-      (TargetPlatform.android, true),
-      (TargetPlatform.iOS, true),
-      (TargetPlatform.macOS, false),
-      (TargetPlatform.windows, false),
-    ]) {
-      debugDefaultTargetPlatformOverride = platform;
-      expect(SmileyfaceFeedback.isSupported, supported, reason: '$platform');
-    }
-    debugDefaultTargetPlatformOverride = null;
-  });
+  @override
+  Route<void> createRoute(BuildContext context) => PageRouteBuilder(
+    settings: this,
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        const Center(child: Text('Home')),
+  );
 }

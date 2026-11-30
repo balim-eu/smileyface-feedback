@@ -1,11 +1,7 @@
-/// The feedback of staging builds: testers shake the device and send a
-/// message, typed or dictated, and an annotated screenshot together with the
-/// state of the app to a URL.
+/// Feedback from testers on what the app shows: shake the device, draw on the
+/// screenshot, write or dictate what should be different and send both to a
+/// feedback URL.
 library;
 
-export 'src/feedback.dart'
-    show
-        SmileyfaceFeedback,
-        SmileyfaceFeedbackBlocObserver,
-        SmileyfaceFeedbackConfig,
-        SmileyfaceFeedbackTexts;
+export 'src/feedback.dart' show SmileyfaceFeedback, SmileyfaceFeedbackUser;
+export 'src/texts.dart';

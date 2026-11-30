@@ -1,13 +1,16 @@
 # smileyface_feedback
 
-The feedback of staging builds: testers shake the device and send a message, typed or dictated, and an annotated screenshot together with the state of the app to a URL.
+Shake the device to send feedback on what the app shows. A shake takes a
+screenshot of the app, which shrinks from the screen into the feedback page;
+the tester draws on it, writes or dictates what should be different and sends
+both to a feedback URL. Cancel or back zooms the screenshot back out into the
+app.
 
-- **Shake to open**, on Android and iOS. The first start shows a "Shake it" intro, which a shake or Skip ends for good.
-- **A sheet at the bottom** like the form sheets and the chat composer of the smileyface app: the screenshot as a pending attachment, drawn and written on in an editor, and one row with the attach button, the message, a microphone that dictates it and send.
-- **The look of smileyface.dev**, apart from the app's theme: ink, cream and yellow, Bricolage Grotesque and Figtree, which the package brings with their licenses.
-- **The state of the app** goes with it: app and device, the open blocs with their recent events and errors, the widgets on the screen and, if the app gives it, its local data.
+It looks like smileyface.dev, apart from the app's theme: ink, cream and
+yellow, Bricolage Grotesque and Figtree, which the package brings with their
+licenses, in light and dark mode.
 
-## Setup
+## Use
 
 ```yaml
 dependencies:
@@ -16,45 +19,35 @@ dependencies:
       url: https://github.com/balim-eu/smileyface-feedback
 ```
 
-Wrap the app where testers use it, e.g. in staging builds, and observe its blocs for the report:
+Wrap the app's pages, e.g. in the app's `builder`, so the screenshot shows
+them and whatever is open over them:
 
 ```dart
-import 'package:smileyface_feedback/smileyface_feedback.dart';
-
-final feedback =
-    Stage.current == Stage.staging &&
-    Env.feedbackUrl.isNotEmpty &&
-    SmileyfaceFeedback.isSupported;
-
-Bloc.observer = MultiBlocObserver(
-  observers: [if (feedback) SmileyfaceFeedbackBlocObserver.instance],
-);
-
-runApp(
-  feedback
-      ? SmileyfaceFeedback(
-          url: Env.feedbackUrl,
-          stage: Stage.current.name,
-          database: () => sembast.Store.dump(),
-          child: app,
-        )
-      : app,
-);
-```
-
-`SmileyfaceFeedbackConfig` changes the look, e.g. `lightTheme` and `darkTheme` for other forui themes, and `SmileyfaceFeedbackTexts` what it says, e.g. in German:
-
-```dart
-SmileyfaceFeedback(
-  url: Env.feedbackUrl,
-  config: const SmileyfaceFeedbackConfig(
-    texts: SmileyfaceFeedbackTexts(introTitle: 'Schüttel es', hint: 'Was ist passiert?'),
+WidgetsApp.router(
+  builder: (context, child) => SmileyfaceFeedback(
+    url: Uri.parse('https://feedback.example.com/shop'),
+    child: child!,
   ),
-  child: app,
+  …
 )
 ```
 
-Dictation needs the microphone and speech recognition. iOS, in `ios/Runner/Info.plist`:
+| Parameter | Default                                                            |
+| --------- | ------------------------------------------------------------------ |
+| `url`     | required: where the feedback is posted                             |
+| `stage`   | `staging`                                                          |
+| `route`   | the router's location                                              |
+| `user`    | none: `() => (id: …, email: …)` of the signed-in user              |
+| `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
+| `shakes`  | the accelerometer on Android, iOS and the web                      |
+
+It posts `multipart/form-data`: `message`, `appVersion`, `buildNumber`,
+`stage`, `platform`, `osVersion`, `locale`, `route`, `userId`, `email`,
+`sentAt` and the drawn-on `screenshot` as a PNG. Any 2xx is sent; anything
+else keeps the page open, and the tester can send again.
+
+Dictation needs the microphone and speech recognition. iOS, in
+`ios/Runner/Info.plist`:
 
 ```xml
 <key>NSMicrophoneUsageDescription</key>
@@ -74,15 +67,9 @@ Android, e.g. in `android/app/src/staging/AndroidManifest.xml`:
 </queries>
 ```
 
-## What the URL receives
+## Verify
 
-One `POST` to the URL as it is, query included, as `multipart/form-data`:
-
-| Part | Content |
-|------|---------|
-| `message` | the typed or dictated text, may be empty |
-| `report` | `report.json`: `createdAt`, `app` (`packageName`, `version`, `buildNumber`, `stage`), `device` (`platform`, `osVersion`, `locale`, `size`, `pixelRatio`, `textScale`, `brightness`), `blocs` (`open` with their state, `history` of the last 50 events and errors) and `database`, null without one |
-| `widget_tree` | `widget_tree.txt`: the widgets on the screen, one chain per line |
-| `screenshot` | `screenshot.png` with the drawing and text, when the tester attached it |
-
-Any 2xx is sent; anything else, redirects too, shows that sending failed, and the tester can send again. There is no auth header: put a secret into the URL, e.g. `?token=…`. On the web, answer with `Access-Control-Allow-Origin`.
+```sh
+flutter analyze
+flutter test
+```

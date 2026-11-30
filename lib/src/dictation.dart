@@ -1,57 +1,46 @@
-part of 'feedback.dart';
+import 'dart:async';
 
-/// The microphone button: turns what the tester says into text at the end of
-/// [message]. Ghost while it waits, like the attach button, red with a stop
-/// sign while it listens.
-class _Dictation extends HookWidget {
-  const _Dictation({
-    required this.message,
-    required this.listening,
-    required this.unavailable,
-    required this.enabled,
-    required this.texts,
-  });
+import 'package:flutter/widgets.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
-  final TextEditingController message;
+/// Turns what the tester says into text at the end of the message, with the
+/// speech recognition of the platform.
+class Dictation extends ChangeNotifier {
+  // One instance per app, which takes its listeners on the first initialize
+  // only: each dictation sets and removes them itself.
+  final _speech = SpeechToText();
 
-  final ValueNotifier<bool> listening;
+  var _listening = false;
 
-  /// Whether the platform has no speech recognition, found on the first tap.
-  final ValueNotifier<bool> unavailable;
+  var _unavailable = false;
 
-  final bool enabled;
+  var _disposed = false;
 
-  final SmileyfaceFeedbackTexts texts;
+  bool get listening => _listening;
 
-  @override
-  Widget build(BuildContext context) {
-    // One instance per app, which takes its listeners only on the first
-    // initialize: each panel sets and removes them itself.
-    final speech = useMemoized(SpeechToText.new);
-    useEffect(
-      () => () {
-        speech
-          ..statusListener = null
-          ..errorListener = null;
-        unawaited(speech.cancel());
-      },
-      [speech],
-    );
+  /// Whether the platform has no speech recognition, found on the first start.
+  bool get unavailable => _unavailable;
 
-    Future<void> start() async {
-      try {
-        unavailable.value = !(speech.isAvailable || await speech.initialize());
-      } on Object {
-        unavailable.value = true;
-      }
-      if (unavailable.value) return;
-      speech
-        ..statusListener = ((status) =>
-            listening.value = status == SpeechToText.listeningStatus)
-        ..errorListener = ((_) => listening.value = false);
-      final before = message.text.trimRight();
-      await speech.listen(
+  Future<void> start(TextEditingController message) async {
+    try {
+      _unavailable = !(_speech.isAvailable || await _speech.initialize());
+    } on Object {
+      _unavailable = true;
+    }
+    if (_disposed) return;
+    if (_unavailable) {
+      notifyListeners();
+      return;
+    }
+    _speech
+      ..statusListener = ((status) =>
+          _set(listening: status == SpeechToText.listeningStatus))
+      ..errorListener = ((_) => _set(listening: false));
+    final before = message.text.trimRight();
+    try {
+      await _speech.listen(
         onResult: (result) {
+          if (_disposed) return;
           final text = [
             if (before.isNotEmpty) before,
             result.recognizedWords,
@@ -66,17 +55,26 @@ class _Dictation extends HookWidget {
           cancelOnError: true,
         ),
       );
+    } on Object {
+      _set(listening: false);
     }
+  }
 
-    return FButton.icon(
-      variant: listening.value ? .destructive : .ghost,
-      semanticsLabel: listening.value ? texts.stopDictating : texts.dictate,
-      onPress: !enabled
-          ? null
-          : listening.value
-          ? speech.stop
-          : start,
-      child: Icon(listening.value ? FLucideIcons.square : FLucideIcons.mic),
-    );
+  Future<void> stop() => _speech.stop();
+
+  void _set({required bool listening}) {
+    if (_disposed || _listening == listening) return;
+    _listening = listening;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _speech
+      ..statusListener = null
+      ..errorListener = null;
+    unawaited(_speech.cancel());
+    super.dispose();
   }
 }
