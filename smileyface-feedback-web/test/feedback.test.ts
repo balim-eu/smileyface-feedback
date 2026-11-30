@@ -1,0 +1,403 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+
+import { attachFeedback, type SmileyfaceFeedback, type SmileyfaceFeedbackOptions } from '../src';
+import { reportFields, sendFeedback } from '../src/report';
+
+const url = 'https://feedback.example.com/shop?token=secret';
+
+let feedback: SmileyfaceFeedback | null = null;
+
+function attach(options: Partial<SmileyfaceFeedbackOptions> = {}): SmileyfaceFeedback {
+	feedback = attachFeedback({ url, ...options });
+	return feedback;
+}
+
+/** The shadow root of the feedback. */
+function root(): ShadowRoot {
+	const host = document.querySelector('smileyface-feedback');
+	if (!host?.shadowRoot) throw new Error('The feedback is not attached.');
+	return host.shadowRoot;
+}
+
+function find<T extends Element = HTMLElement>(selector: string): T {
+	const element = root().querySelector<T>(selector);
+	if (!element) throw new Error(`There is no ${selector}.`);
+	return element;
+}
+
+const smiley = () => find<HTMLButtonElement>('.face');
+const dialog = () => root().querySelector<HTMLDialogElement>('dialog');
+const textarea = () => find<HTMLTextAreaElement>('textarea');
+const sendButton = () => find<HTMLButtonElement>('.send');
+
+async function open(): Promise<void> {
+	await userEvent.click(page.elementLocator(smiley()));
+	await expect.poll(() => dialog()?.open ?? false, { timeout: 5000 }).toBe(true);
+	// Until the screenshot has zoomed in.
+	await expect.poll(() => dialog()?.getAnimations({ subtree: true }).every(finished)).toBe(true);
+}
+
+const finished = (animation: Animation) => animation.playState === 'finished';
+
+/** Draws a line on the screenshot from 30 % to 60 % of its width, at 40 % of its height. */
+async function draw(): Promise<void> {
+	const ink = page.elementLocator(find('.ink'));
+	const box = find('.ink').getBoundingClientRect();
+	await userEvent.dragAndDrop(ink, ink, {
+		sourcePosition: { x: box.width * 0.3, y: box.height * 0.4 },
+		targetPosition: { x: box.width * 0.6, y: box.height * 0.4 }
+	});
+}
+
+/** The color of the pixel at [x], [y] of [canvas], e.g. [255, 0, 0]. */
+function pixel(canvas: HTMLCanvasElement, x: number, y: number): number[] {
+	const [r, g, b] = canvas.getContext('2d')!.getImageData(x, y, 1, 1).data;
+	return [r!, g!, b!];
+}
+
+beforeEach(async () => {
+	await page.viewport(1280, 800);
+	document.documentElement.lang = 'de-DE';
+	document.body.style.margin = '0';
+	document.body.innerHTML =
+		'<div style="height: 400px; background: rgb(0, 0, 255)"></div>' +
+		'<div style="height: 2000px; background: rgb(0, 128, 0)"></div>';
+	window.scrollTo(0, 0);
+});
+
+afterEach(() => {
+	feedback?.detach();
+	feedback = null;
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
+
+describe('the smiley', () => {
+	test('is at the bottom right of the window', () => {
+		attach();
+		const box = smiley().getBoundingClientRect();
+		expect([box.right, box.bottom]).toEqual([1280 - 20, 800 - 20]);
+		expect(smiley().getAttribute('aria-label')).toBe('Send feedback');
+	});
+
+	test('names itself beside it, toward the middle, while the pointer is on it', async () => {
+		attach();
+		await userEvent.hover(page.elementLocator(smiley()));
+		const label = find('.label');
+		await expect.poll(() => getComputedStyle(label).opacity).toBe('1');
+		expect(label.textContent).toBe('Feedback');
+		expect(label.getBoundingClientRect().right).toBeLessThan(smiley().getBoundingClientRect().left);
+	});
+
+	test('goes where the tester drags it, and stays there when the window changes', async () => {
+		attach();
+		const target = document.createElement('div');
+		target.style.cssText = 'position: fixed; left: 200px; top: 150px; width: 10px; height: 10px';
+		document.body.append(target);
+		await userEvent.dragAndDrop(page.elementLocator(smiley()), page.elementLocator(target));
+		const box = smiley().getBoundingClientRect();
+		expect(box.left + box.width / 2).toBeCloseTo(205, 0);
+		expect(box.top + box.height / 2).toBeCloseTo(155, 0);
+		expect(dialog()).toBeNull();
+		await page.viewport(640, 800);
+		expect(smiley().getBoundingClientRect().left).toBeLessThan(205 - 24);
+	});
+
+	test('opens the feedback with Enter', async () => {
+		attach();
+		smiley().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => dialog()?.open ?? false, { timeout: 5000 }).toBe(true);
+	});
+});
+
+describe('the dialog', () => {
+	test('shows a screenshot of the window, without the smiley, where the page is scrolled to', async () => {
+		window.scrollTo(0, 300);
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect([shot.width, shot.height]).toEqual([1280 * scale, 800 * scale]);
+		// The blue box ends 100 pixels down the window, the green one fills the rest.
+		expect(pixel(shot, 0, 0)).toEqual([0, 0, 255]);
+		expect(pixel(shot, 10, 50 * scale)).toEqual([0, 0, 255]);
+		expect(pixel(shot, 10, 300 * scale)).toEqual([0, 128, 0]);
+		expect(pixel(shot, shot.width - 44 * scale, shot.height - 44 * scale)).toEqual([0, 128, 0]);
+		expect(smiley().closest('.smiley')?.hasAttribute('hidden')).toBe(true);
+	});
+
+	test('shows what is fixed to the window, and boxes as they are scrolled', async () => {
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			'<header style="position: fixed; top: 0; left: 0; right: 0; height: 40px; background: rgb(255, 0, 0)"></header>' +
+				'<div id="pane" style="position: fixed; top: 100px; left: 0; width: 200px; height: 200px; overflow-y: auto">' +
+				'<div style="height: 300px; background: rgb(255, 255, 0)"></div>' +
+				'<div style="height: 300px; background: rgb(0, 255, 255)"></div></div>'
+		);
+		window.scrollTo(0, 500);
+		document.getElementById('pane')!.scrollTop = 250;
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect(pixel(shot, 10, 20 * scale)).toEqual([255, 0, 0]);
+		expect(pixel(shot, 10, 120 * scale)).toEqual([255, 255, 0]);
+		expect(pixel(shot, 10, 200 * scale)).toEqual([0, 255, 255]);
+		expect(pixel(shot, 400 * scale, 200 * scale)).toEqual([0, 128, 0]);
+	});
+
+	test('takes the screenshot of the app when it has its own', async () => {
+		const canvas = document.createElement('canvas');
+		canvas.width = 200;
+		canvas.height = 125;
+		const context = canvas.getContext('2d')!;
+		context.fillStyle = 'rgb(255, 0, 0)';
+		context.fillRect(0, 0, 200, 125);
+		attach({ capture: () => Promise.resolve(canvas) });
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		expect([shot.width, shot.height]).toEqual([200, 125]);
+		expect(pixel(shot, 100, 60)).toEqual([255, 0, 0]);
+	});
+
+	test('has the message beside the screenshot in a wide window, under it in a narrow one', async () => {
+		attach();
+		await open();
+		expect(find('.body').classList.contains('wide')).toBe(true);
+		const frame = find('.frame').getBoundingClientRect();
+		expect(frame.width / frame.height).toBeCloseTo(1280 / 800, 2);
+		expect(find('.composer').getBoundingClientRect().left).toBeGreaterThan(frame.right);
+
+		await page.viewport(600, 900);
+		await expect.poll(() => find('.body').classList.contains('wide')).toBe(false);
+		const narrow = find('.frame').getBoundingClientRect();
+		expect(find('.composer').getBoundingClientRect().top).toBeGreaterThan(narrow.bottom);
+		const card = find('.card').getBoundingClientRect();
+		expect(card.bottom).toBeLessThanOrEqual(900 - 32);
+	});
+
+	test('draws on the screenshot and takes the last line back with Undo', async () => {
+		attach();
+		await open();
+		const undo = page.elementLocator(find('.tools .text-button'));
+		expect(find<HTMLButtonElement>('.tools .text-button').disabled).toBe(true);
+		await userEvent.click(page.elementLocator(find('.ink-button:nth-child(3)')));
+		await draw();
+		const ink = find<HTMLCanvasElement>('.ink');
+		const box = ink.getBoundingClientRect();
+		const ratio = ink.width / box.width;
+		expect(pixel(ink, box.width * 0.45 * ratio, box.height * 0.4 * ratio)).toEqual([59, 130, 246]);
+		expect(find('.hint').classList.contains('hidden')).toBe(true);
+		await userEvent.click(undo);
+		expect(pixel(ink, box.width * 0.45 * ratio, box.height * 0.4 * ratio)).toEqual([0, 0, 0]);
+		expect(find('.hint').classList.contains('hidden')).toBe(false);
+	});
+
+	test('closes with Cancel, with Escape and with a click beside it', async () => {
+		attach();
+		for (const close of [
+			() => userEvent.click(page.elementLocator(find('.cancel'))),
+			() => userEvent.keyboard('{Escape}'),
+			() => userEvent.click(page.elementLocator(find('.barrier')), { position: { x: 10, y: 10 } })
+		]) {
+			await open();
+			expect(document.querySelector('smileyface-feedback')?.hasAttribute('open')).toBe(true);
+			await close();
+			await expect.poll(() => dialog()).toBeNull();
+			expect(document.querySelector('smileyface-feedback')?.hasAttribute('open')).toBe(false);
+			expect(smiley().closest('.smiley')?.hasAttribute('hidden')).toBe(false);
+		}
+	});
+});
+
+describe('sending', () => {
+	function respond(status: number) {
+		return vi.spyOn(window, 'fetch').mockResolvedValue(new Response(null, { status }));
+	}
+
+	test('posts the message, the state of the app and the drawn-on screenshot', async () => {
+		const fetch = respond(204);
+		attach({
+			stage: 'development',
+			appVersion: '1.2.3',
+			buildNumber: '45',
+			route: () => '/app/settings',
+			user: { id: 'u1', email: 'tester@example.com' }
+		});
+		await open();
+		expect(sendButton().disabled).toBe(true);
+		await draw();
+		await userEvent.fill(page.elementLocator(textarea()), '  The button is too small.  ');
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => dialog()).toBeNull();
+
+		expect(fetch).toHaveBeenCalledOnce();
+		const [to, init] = fetch.mock.calls[0]!;
+		expect(to).toBe(url);
+		expect(init).toMatchObject({ method: 'POST', redirect: 'manual', credentials: 'omit' });
+		const form = init!.body as FormData;
+		expect([...form.keys()]).toEqual([
+			'message',
+			'appVersion',
+			'buildNumber',
+			'stage',
+			'platform',
+			'osVersion',
+			'locale',
+			'route',
+			'userId',
+			'email',
+			'sentAt',
+			'screenshot'
+		]);
+		expect(Object.fromEntries([...form].filter(([name]) => name !== 'sentAt'))).toMatchObject({
+			message: 'The button is too small.',
+			appVersion: '1.2.3',
+			buildNumber: '45',
+			stage: 'development',
+			platform: 'web',
+			osVersion: '',
+			locale: 'de',
+			route: '/app/settings',
+			userId: 'u1',
+			email: 'tester@example.com'
+		});
+		expect(form.get('sentAt')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+		const screenshot = form.get('screenshot') as File;
+		expect([screenshot.name, screenshot.type]).toEqual(['screenshot.png', 'image/png']);
+		const bitmap = await createImageBitmap(screenshot);
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect([bitmap.width, bitmap.height]).toEqual([1280 * scale, 800 * scale]);
+	});
+
+	test('sends with Cmd or Ctrl and Enter', async () => {
+		const fetch = respond(200);
+		attach();
+		await open();
+		await userEvent.fill(page.elementLocator(textarea()), 'Faster, please.');
+		const mac = /Mac/.test(navigator.platform);
+		await userEvent.keyboard(mac ? '{Meta>}{Enter}{/Meta}' : '{Control>}{Enter}{/Control}');
+		await expect.poll(() => fetch.mock.calls.length).toBe(1);
+	});
+
+	test('stays open when it was not sent, says so, and sends again', async () => {
+		const fetch = respond(500);
+		attach();
+		await open();
+		await userEvent.fill(page.elementLocator(textarea()), 'Broken.');
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => find('.note').textContent).toBe('It could not be sent. Try again.');
+		expect(find('.note').hidden).toBe(false);
+		expect(dialog()?.open).toBe(true);
+		expect(sendButton().disabled).toBe(false);
+		fetch.mockResolvedValue(new Response(null, { status: 201 }));
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => dialog()).toBeNull();
+	});
+
+	test('counts a failed request as not sent', async () => {
+		vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+		const report = {
+			message: 'm',
+			appVersion: '',
+			buildNumber: '',
+			stage: 'staging',
+			platform: 'web',
+			osVersion: '',
+			locale: 'en',
+			route: '/',
+			user: null,
+			sentAt: new Date()
+		};
+		expect(await sendFeedback(url, report, new Blob())).toBe(false);
+	});
+
+	test('leaves the user out without one', () => {
+		const fields = reportFields({
+			message: 'm',
+			appVersion: '1',
+			buildNumber: '2',
+			stage: 'staging',
+			platform: 'web',
+			osVersion: '',
+			locale: 'en',
+			route: '/',
+			user: { email: 'only@example.com' },
+			sentAt: new Date(Date.UTC(2026, 10, 30, 12, 0, 0, 5))
+		});
+		expect(fields.map(([name]) => name)).not.toContain('userId');
+		expect(fields).toContainEqual(['email', 'only@example.com']);
+		expect(fields.at(-1)).toEqual(['sentAt', '2026-11-30T12:00:00.005Z']);
+	});
+});
+
+describe('dictation', () => {
+	test('is unavailable without the speech recognition of the browser', async () => {
+		vi.stubGlobal('SpeechRecognition', undefined);
+		vi.stubGlobal('webkitSpeechRecognition', undefined);
+		attach();
+		await open();
+		await userEvent.click(page.elementLocator(find('.mic')));
+		expect(find('.note').textContent).toBe('Speech recognition is not available.');
+	});
+
+	test('puts what was said after the message, and Send waits until it stops', async () => {
+		const started: FakeRecognition[] = [];
+		class FakeRecognition extends EventTarget {
+			continuous = false;
+			interimResults = false;
+			lang = '';
+			onstart: (() => void) | null = null;
+			onresult: ((event: { results: { transcript: string }[][] }) => void) | null = null;
+			onerror: ((event: { error: string }) => void) | null = null;
+			onend: (() => void) | null = null;
+			start() {
+				started.push(this);
+				this.onstart?.();
+			}
+			stop() {
+				this.onend?.();
+			}
+			abort() {}
+		}
+		vi.stubGlobal('SpeechRecognition', FakeRecognition);
+		attach();
+		await open();
+		await userEvent.fill(page.elementLocator(textarea()), 'Too small. ');
+		await userEvent.click(page.elementLocator(find('.mic')));
+		const [recognition] = started;
+		expect(recognition!.continuous && recognition!.interimResults).toBe(true);
+		expect(recognition!.lang).toBe('de-DE');
+		expect(find('.note').textContent).toBe('Listening…');
+		expect(find('.mic').getAttribute('aria-label')).toBe('Stop dictating');
+		recognition!.onresult?.({
+			results: [[{ transcript: 'Make it' }], [{ transcript: ' bigger' }]]
+		});
+		expect(textarea().value).toBe('Too small. Make it bigger');
+		expect(sendButton().disabled).toBe(true);
+		await userEvent.click(page.elementLocator(find('.mic')));
+		expect(find('.note').hidden).toBe(true);
+		expect(sendButton().disabled).toBe(false);
+	});
+});
+
+test('says what the app gives it to say', async () => {
+	attach({ texts: { title: 'Rückmeldung', send: 'Senden', open: 'Rückmeldung geben' } });
+	expect(smiley().getAttribute('aria-label')).toBe('Rückmeldung geben');
+	await open();
+	expect(find('.title').textContent).toBe('Rückmeldung');
+	expect(find('.send').textContent).toBe('Senden');
+	expect(find('.cancel').textContent).toBe('Cancel');
+	feedback!.update({ texts: { open: 'Feedback geben' } });
+	expect(smiley().getAttribute('aria-label')).toBe('Feedback geben');
+});
+
+test('takes everything off the page when detached', async () => {
+	const attached = attach();
+	await open();
+	attached.detach();
+	expect(document.querySelector('smileyface-feedback')).toBeNull();
+	feedback = null;
+});

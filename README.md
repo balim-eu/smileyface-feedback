@@ -2,19 +2,23 @@
 
 Feedback from testers on what an app shows, in the look of smileyface.dev: a
 screenshot of the app to draw on and a message, typed or dictated, sent to a
-feedback URL. Each package is self-contained, native to its platform, and
-sends the same feedback.
+feedback URL. Each package is self-contained, native to its platform, the
+web's in TypeScript and the DOM, and every one sends the same feedback.
 
-| Package                                                    | Platform                 | Opens with                                                        |
-| ---------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------- |
-| [smileyface-feedback-android](smileyface-feedback-android) | Android, Jetpack Compose | a shake                                                           |
-| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter                  | a shake on phones and tablets, the smiley on desktops and the web |
-| [smileyface-feedback-ios](smileyface-feedback-ios)         | iOS and iPadOS, SwiftUI  | a shake                                                           |
-| [smileyface-feedback-macos](smileyface-feedback-macos)     | macOS, SwiftUI           | the smiley                                                        |
-| [smileyface-feedback-windows](smileyface-feedback-windows) | Windows, WinUI 3         | the smiley                                                        |
+| Package                                                    | Platform                          | Opens with                                                        |
+| ---------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------- |
+| [smileyface-feedback-android](smileyface-feedback-android) | Android, Jetpack Compose          | a shake                                                           |
+| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter                           | a shake on phones and tablets, the smiley on desktops and the web |
+| [smileyface-feedback-ios](smileyface-feedback-ios)         | iOS and iPadOS, SwiftUI           | a shake                                                           |
+| [smileyface-feedback-macos](smileyface-feedback-macos)     | macOS, SwiftUI                    | the smiley                                                        |
+| [smileyface-feedback-web](smileyface-feedback-web)         | web pages, TypeScript and the DOM | the smiley                                                        |
+| [smileyface-feedback-windows](smileyface-feedback-windows) | Windows, WinUI 3                  | the smiley                                                        |
 
-The Swift packages are products of the [Package.swift](Package.swift) at the
-root, which SwiftPM needs there.
+Some package managers take a package only from the root of a git repository:
+the Swift packages are products of the [Package.swift](Package.swift) there,
+and smileyface-feedback-web is the npm package `smileyface-feedback` of the
+[package.json](package.json) there, with its build in the repository. Every
+other package is taken from its folder.
 
 ## What the URL receives
 

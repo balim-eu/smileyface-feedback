@@ -1,0 +1,510 @@
+/* The look of smileyface.dev, apart from the app's: ink #141414, cream #FBFAF6, paper #FFFFFF, line #E6E3DA and
+   yellow #FFC93C, Bricolage Grotesque and Figtree. Dark mode follows the dark sections of the website: ink
+   background, cream text and yellow buttons. Nothing of the page reaches in, nothing of this reaches out. */
+:host {
+	all: initial;
+	--background: #fbfaf6;
+	--surface: #ffffff;
+	--text: #141414;
+	--muted: #6e6b62;
+	--line: #e6e3da;
+	--shadow: rgb(20 20 20 / 0.16);
+	--frame-shadow: rgb(20 20 20 / 0.1);
+	--barrier: rgb(20 20 20 / 0.32);
+	--accent: #ffc93c;
+	/* The accent a quarter of the way to white, while Send is pressed. */
+	--accent-pressed: #ffd76d;
+	--on-accent: #141414;
+	--error: #d92d20;
+	/* The ink border of Send, in light mode only. */
+	--send-border: var(--text);
+	--heading: 'Smileyface Feedback Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+	--font: 'Smileyface Feedback Figtree', ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:host {
+		--background: #141414;
+		--surface: #1e1d1b;
+		--text: #fbfaf6;
+		--muted: #b8b4a8;
+		--line: #3a3833;
+		--shadow: rgb(0 0 0 / 0.5);
+		--frame-shadow: rgb(0 0 0 / 0.3);
+		--barrier: rgb(0 0 0 / 0.6);
+		--error: #ff6467;
+		--send-border: initial;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+button {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+button:focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+/* The smiley, and its label toward the middle of the window. */
+.face {
+	position: fixed;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	pointer-events: auto;
+	touch-action: none;
+	transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.face[data-state='lifted'] {
+	transform: scale(1.06);
+}
+
+.face[data-state='dragging'] {
+	transform: scale(1.12);
+	cursor: grabbing;
+}
+
+.face:focus-visible {
+	outline-offset: 4px;
+}
+
+.face canvas {
+	position: absolute;
+	top: -24px;
+	left: -24px;
+	width: 96px;
+	height: 96px;
+	pointer-events: none;
+}
+
+.label {
+	position: fixed;
+	transform: translateY(-50%);
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: var(--text);
+	box-shadow: 0 2px 8px var(--shadow);
+	color: var(--background);
+	font: 600 13px/1.2 var(--font);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+
+.label.shown {
+	opacity: 1;
+}
+
+/* The dialog over the whole window, the card in its middle. */
+.dialog {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: max(32px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+		max(32px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	font: 400 15px/1.35 var(--font);
+	overflow: hidden;
+	overscroll-behavior: contain;
+	pointer-events: auto;
+}
+
+.dialog[open] {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.dialog::backdrop {
+	background: transparent;
+}
+
+.barrier {
+	position: fixed;
+	inset: 0;
+	background: var(--barrier);
+}
+
+.card {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: min(1040px, 100%);
+	max-height: min(760px, 100%);
+	padding: 20px 20px 20px 28px;
+}
+
+.back {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border: 1px solid var(--line);
+	border-radius: 28px;
+	background: var(--surface);
+	box-shadow: 0 12px 40px var(--shadow);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+}
+
+.title {
+	flex: 1;
+	margin: 0;
+	font: 700 24px/1.2 var(--heading);
+}
+
+.close {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	color: var(--muted);
+}
+
+.close svg {
+	width: 14px;
+	height: 14px;
+	overflow: visible;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 0;
+}
+
+.body.wide {
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 24px;
+}
+
+.column {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.body.wide .column {
+	flex: 1;
+}
+
+/* The screenshot, the lines on it and its hint. */
+.frame {
+	position: relative;
+	flex: none;
+	overflow: hidden;
+	border-radius: 16px;
+	box-shadow: 0 4px 16px var(--frame-shadow);
+	transform-origin: 0 0;
+}
+
+.frame canvas,
+.overlay,
+.edge {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.ink {
+	touch-action: none;
+}
+
+.ink.enabled {
+	cursor: crosshair;
+}
+
+.edge {
+	border: 1px solid var(--line);
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.hint {
+	position: absolute;
+	right: 8px;
+	bottom: 12px;
+	left: 8px;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+	transition: opacity 250ms;
+}
+
+.hint.hidden {
+	opacity: 0;
+}
+
+.hint span {
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--text) 85%, transparent);
+	color: var(--background);
+	font: 600 12px/1.35 var(--font);
+	text-align: center;
+}
+
+/* The inks and Undo, on a pill. */
+.tools {
+	display: flex;
+	align-items: center;
+	padding: 2px 6px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	box-shadow: 0 2px 12px var(--shadow);
+}
+
+.ink-button {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+}
+
+.ink-button span {
+	width: 30px;
+	height: 30px;
+	padding: 3px;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	transition: border-color 150ms;
+}
+
+.ink-button[aria-pressed='true'] span {
+	border-color: var(--text);
+}
+
+.ink-button span::after {
+	content: '';
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--ink);
+}
+
+.divider {
+	width: 1px;
+	height: 24px;
+	margin: 0 6px;
+	background: var(--line);
+}
+
+.text-button {
+	padding: 10px 12px;
+	border-radius: 12px;
+	color: var(--text);
+	font: 500 16px/1.35 var(--font);
+}
+
+.text-button:disabled {
+	color: color-mix(in srgb, var(--text) 35%, transparent);
+}
+
+/* The message, typed or dictated, and above it what went wrong or that it listens. */
+.composer {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.body.wide .composer {
+	flex: none;
+	width: 300px;
+	padding-right: 8px;
+}
+
+.note {
+	margin: 0;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.note.error {
+	color: var(--error);
+}
+
+.row {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.field {
+	flex: 1;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--background);
+}
+
+.field:focus-within {
+	border-color: var(--text);
+	box-shadow: 0 0 0 0.5px var(--text);
+}
+
+textarea {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: var(--text);
+	caret-color: var(--text);
+	font: 400 16px/1.35 var(--font);
+	overflow-y: hidden;
+	resize: none;
+}
+
+textarea::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
+
+textarea::selection {
+	background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.mic {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--background);
+	color: var(--text);
+	transition:
+		background-color 150ms,
+		border-color 150ms;
+}
+
+.mic svg {
+	width: 20px;
+	height: 20px;
+}
+
+.mic.listening {
+	border-color: var(--error);
+	background: var(--error);
+	color: #ffffff;
+}
+
+.mic:disabled svg {
+	opacity: 0.35;
+}
+
+/* The keys that send, Cancel and Send. */
+.footer {
+	display: flex;
+	align-items: center;
+}
+
+.keys {
+	display: flex;
+	gap: 4px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.keys {
+		visibility: hidden;
+	}
+}
+
+kbd {
+	min-width: 26px;
+	padding: 3px 7px;
+	border: 1px solid var(--line);
+	border-radius: 7px;
+	background: var(--background);
+	color: var(--muted);
+	font: 600 12px/1.35 var(--font);
+	text-align: center;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.cancel {
+	margin-right: 4px;
+}
+
+/* The send button of the smileyface app's chat composer and the website: a yellow pill with the label in ink, an
+   ink border in light mode, lighter while pressed and faded while there is nothing to send. */
+.send {
+	padding: 6px 8px;
+	border-radius: 999px;
+}
+
+.send span {
+	--fill: var(--accent);
+	display: block;
+	padding: 7px 16px;
+	border: 2px solid var(--send-border, var(--fill));
+	border-radius: 999px;
+	background: var(--fill);
+	color: var(--on-accent);
+	font: 700 15px/1.35 var(--font);
+	transition:
+		background-color 100ms,
+		border-color 100ms,
+		opacity 150ms;
+}
+
+.send:enabled:hover span,
+.send:enabled:active span {
+	--fill: var(--accent-pressed);
+}
+
+.send:disabled span {
+	opacity: 0.45;
+}
