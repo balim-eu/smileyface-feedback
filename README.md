@@ -5,11 +5,12 @@ screenshot of the app to draw on and a message, typed or dictated, sent to a
 feedback URL. Each package is self-contained, native to its platform, and
 sends the same feedback.
 
-| Package                                                    | Platform                | Opens with                                                        |
-| ---------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------- |
-| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter                 | a shake on phones and tablets, the smiley on desktops and the web |
-| [smileyface-feedback-ios](smileyface-feedback-ios)         | iOS and iPadOS, SwiftUI | a shake                                                           |
-| [smileyface-feedback-macos](smileyface-feedback-macos)     | macOS, SwiftUI          | the smiley                                                        |
+| Package                                                    | Platform                 | Opens with                                                        |
+| ---------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------- |
+| [smileyface-feedback-android](smileyface-feedback-android) | Android, Jetpack Compose | a shake                                                           |
+| [smileyface-feedback-flutter](smileyface-feedback-flutter) | Flutter                  | a shake on phones and tablets, the smiley on desktops and the web |
+| [smileyface-feedback-ios](smileyface-feedback-ios)         | iOS and iPadOS, SwiftUI  | a shake                                                           |
+| [smileyface-feedback-macos](smileyface-feedback-macos)     | macOS, SwiftUI           | the smiley                                                        |
 
 The Swift packages are products of the [Package.swift](Package.swift) at the
 root, which SwiftPM needs there.
