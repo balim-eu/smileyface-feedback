@@ -23,7 +23,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.3.1
+    from: 0.4.0
 targets:
   Shop:
     dependencies:
@@ -48,14 +48,15 @@ WindowGroup {
 }
 ```
 
-| Parameter | Default                                                            |
-| --------- | ------------------------------------------------------------------ |
-| `url`     | required: where the feedback is posted                             |
-| `stage`   | `staging`                                                          |
-| `route`   | none: where in the app the tester is                               |
-| `user`    | none: the signed-in user                                           |
-| `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
-| `intro`   | true: the intro as the app opens; false leaves it out              |
+| Parameter     | Default                                                                  |
+| ------------- | ------------------------------------------------------------------------ |
+| `url`         | required: where the feedback is posted                                   |
+| `stage`       | `staging`                                                                |
+| `route`       | none: where in the app the tester is                                     |
+| `user`        | none: the signed-in user                                                 |
+| `texts`       | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate       |
+| `intro`       | true: the intro as the app opens; false leaves it out                    |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `ios`: see [the repository's README](../README.md). The shake comes from the

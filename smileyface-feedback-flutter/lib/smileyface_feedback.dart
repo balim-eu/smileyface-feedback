@@ -3,5 +3,6 @@
 /// feedback URL.
 library;
 
+export 'src/account.dart' show SmileyfaceAccount;
 export 'src/feedback.dart' show SmileyfaceFeedback, SmileyfaceFeedbackUser;
 export 'src/texts.dart';

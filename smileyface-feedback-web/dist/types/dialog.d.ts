@@ -11,6 +11,8 @@ export interface DialogOptions {
     /** Where the app is in the window, which the screenshot zooms from and back into. */
     origin: () => Rect;
     texts: SmileyfaceFeedbackTexts;
+    /** Who sends it, above the message: the account signed in, else Anonymous. */
+    account: HTMLElement;
     /** The language to dictate in, e.g. en-US. */
     lang: string;
     /** Sends the message and the screenshot with its lines as a PNG; whether it was sent. */
@@ -60,6 +62,8 @@ export declare class FeedbackDialog {
     private disposed;
     private animations;
     constructor(options: DialogOptions);
+    /** Sizes the screenshot again, e.g. once what is above the message changed. */
+    relayout(): void;
     /** Takes the dialog away at once, without a word. */
     dispose(): void;
     private get canSend();

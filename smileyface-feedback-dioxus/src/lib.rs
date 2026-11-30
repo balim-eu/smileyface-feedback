@@ -75,6 +75,32 @@ pub struct SmileyfaceFeedbackTexts {
     pub dont_show_again: String,
     /// The button that closes the intro.
     pub got_it: String,
+    /// Who sends the feedback without an account signed in.
+    pub anonymous: String,
+    /// The button that opens the sign-in, with `enable_login`, and that signs in with the code.
+    pub sign_in: String,
+    /// The button that signs the account out.
+    pub sign_out: String,
+    /// What the sign-in says first.
+    pub sign_in_title: String,
+    /// The placeholder of the email.
+    pub email: String,
+    /// The button that emails the code.
+    pub send_code: String,
+    /// What the sign-in says once the code went out.
+    pub code_sent: String,
+    /// The placeholder of the code.
+    pub code: String,
+    /// What the sign-in says when no account of smileyface has the email.
+    pub no_account: String,
+    /// What the sign-in says when the code is wrong or too old.
+    pub wrong_code: String,
+    /// What the sign-in says when the account is none of the project's members, nor on the team.
+    pub not_member: String,
+    /// What the sign-in says after too many codes or tries for now.
+    pub too_many: String,
+    /// What the sign-in says when it failed otherwise.
+    pub sign_in_failed: String,
 }
 
 impl Default for SmileyfaceFeedbackTexts {
@@ -101,6 +127,19 @@ impl Default for SmileyfaceFeedbackTexts {
                 .into(),
             dont_show_again: "Don't show again".into(),
             got_it: "Got it".into(),
+            anonymous: "Anonymous".into(),
+            sign_in: "Sign in".into(),
+            sign_out: "Sign out".into(),
+            sign_in_title: "Sign in with your smileyface account".into(),
+            email: "Email".into(),
+            send_code: "Send code".into(),
+            code_sent: "Enter the code we emailed you.".into(),
+            code: "Code".into(),
+            no_account: "There is no smileyface account with this email.".into(),
+            wrong_code: "The code is wrong or has expired.".into(),
+            not_member: "This account isn't part of this project. Ask the team to add you.".into(),
+            too_many: "Too many tries. Wait a few minutes, then try again.".into(),
+            sign_in_failed: "Signing in failed. Try again.".into(),
         }
     }
 }
@@ -119,6 +158,7 @@ struct Options<'a> {
     platform: &'static str,
     texts: &'a SmileyfaceFeedbackTexts,
     intro: bool,
+    enable_login: bool,
 }
 
 /// The platform the app was built for, as every package of smileyface-feedback names it: web, macos, windows, linux,
@@ -166,6 +206,11 @@ pub fn SmileyfaceFeedback(
     /// tester ticks "Don't show again".
     #[props(default = true)]
     intro: bool,
+    /// Whether testers sign in with their account of smileyface, by a code that the smileyface api of the url's
+    /// origin emails: the dialog shows who sends the feedback, Sign in and Sign out, and the feedback goes with the
+    /// account's access token. Without, it shows Anonymous.
+    #[props(default)]
+    enable_login: bool,
 ) -> Element {
     let options = serde_json::to_string(&Options {
         url: &url,
@@ -178,6 +223,7 @@ pub fn SmileyfaceFeedback(
         platform: PLATFORM,
         texts: &texts,
         intro,
+        enable_login,
     })
     .expect("the options are JSON");
 
@@ -241,6 +287,7 @@ mod tests {
             platform: PLATFORM,
             texts: &texts,
             intro: false,
+            enable_login: true,
         })
         .unwrap();
         assert_eq!(options["appVersion"], "1.2.3");
@@ -257,6 +304,11 @@ mod tests {
         assert_eq!(options["texts"]["dontShowAgain"], "Don't show again");
         assert_eq!(options["texts"]["gotIt"], "Got it");
         assert_eq!(options["intro"], false);
+        assert_eq!(options["enableLogin"], true);
+        assert_eq!(
+            options["texts"]["signInTitle"],
+            "Sign in with your smileyface account"
+        );
     }
 
     #[test]

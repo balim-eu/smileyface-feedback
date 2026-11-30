@@ -38,13 +38,15 @@ export function reportFields(report: FeedbackReport): [string, string][] {
 }
 
 /**
- * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data; whether it was sent: a 2xx, which a
- * redirect is not. Without a url it is not sent: fetch would post it to the page.
+ * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data, with the feedback [token] of the account
+ * signed in as its bearer; whether it was sent: a 2xx, which a redirect is not. Without a url it is not sent: fetch would post it
+ * to the page.
  */
 export async function sendFeedback(
 	url: string | URL,
 	report: FeedbackReport,
-	screenshot: Blob
+	screenshot: Blob,
+	token?: string | null
 ): Promise<boolean> {
 	if (String(url) === '') return false;
 	const form = new FormData();
@@ -53,6 +55,7 @@ export async function sendFeedback(
 	try {
 		const response = await fetch(url, {
 			method: 'POST',
+			headers: token ? { authorization: `Bearer ${token}` } : {},
 			body: form,
 			credentials: 'omit',
 			redirect: 'manual'

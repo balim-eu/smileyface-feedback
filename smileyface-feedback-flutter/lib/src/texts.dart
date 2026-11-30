@@ -27,6 +27,20 @@ class SmileyfaceFeedbackTexts {
         'arrow at its bottom right puts it back.',
     this.dontShowAgain = "Don't show again",
     this.gotIt = 'Got it',
+    this.anonymous = 'Anonymous',
+    this.signIn = 'Sign in',
+    this.signOut = 'Sign out',
+    this.signInTitle = 'Sign in with your smileyface account',
+    this.email = 'Email',
+    this.sendCode = 'Send code',
+    this.codeSent = 'Enter the code we emailed you.',
+    this.code = 'Code',
+    this.noAccount = 'There is no smileyface account with this email.',
+    this.wrongCode = 'The code is wrong or has expired.',
+    this.notMember =
+        "This account isn't part of this project. Ask the team to add you.",
+    this.tooMany = 'Too many tries. Wait a few minutes, then try again.',
+    this.signInFailed = 'Signing in failed. Try again.',
   });
 
   /// The title of the page, and of the smiley while the pointer is on it.
@@ -92,4 +106,45 @@ class SmileyfaceFeedbackTexts {
 
   /// The button that closes the intro.
   final String gotIt;
+
+  /// Who sends the feedback without an account signed in.
+  final String anonymous;
+
+  /// The button that opens the sign-in, with `enableLogin`, and that signs
+  /// in with the code.
+  final String signIn;
+
+  /// The button that signs the account out.
+  final String signOut;
+
+  /// What the sign-in says first.
+  final String signInTitle;
+
+  /// The hint of the email.
+  final String email;
+
+  /// The button that emails the code.
+  final String sendCode;
+
+  /// What the sign-in says once the code went out.
+  final String codeSent;
+
+  /// The hint of the code.
+  final String code;
+
+  /// What the sign-in says when no account of smileyface has the email.
+  final String noAccount;
+
+  /// What the sign-in says when the code is wrong or too old.
+  final String wrongCode;
+
+  /// What the sign-in says when the account isn't part of the project of
+  /// the feedback.
+  final String notMember;
+
+  /// What the sign-in says when there were too many tries.
+  final String tooMany;
+
+  /// What the sign-in says when it failed otherwise.
+  final String signInFailed;
 }

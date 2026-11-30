@@ -72,7 +72,13 @@ public sealed record DialogLayout(double Card, bool Wide, double ScreenshotWidth
     /// <summary>The height of the message under the screenshot: three lines, and its foot.</summary>
     public const double NarrowComposerHeight = 3 * 22 + 6 + 36 + 22;
 
-    /// <summary>The height of the message: as high as the screenshot beside it, a few lines at least.</summary>
+    /// <summary>The height of who sends it, above the message, and the gap to it.</summary>
+    public const double AccountHeight = 36 + 12;
+
+    /// <summary>
+    /// The height of who sends it and the message beside the screenshot, as high as it, a few lines at least; of the
+    /// message alone under it.
+    /// </summary>
     public double ComposerHeight => Wide ? Math.Max(200, ScreenshotHeight) : NarrowComposerHeight;
 
     public static DialogLayout Of(double width, double height, double ratio)
@@ -83,7 +89,7 @@ public sealed record DialogLayout(double Card, bool Wide, double ScreenshotWidth
         // The header, the inks, the footer, their gaps and the padding.
         const double chrome = 40 + 16 + 14 + 44 + 16 + 44 + 2 * Padding;
         var roomWidth = Math.Max(0, card - 2 * Padding - (wide ? 24 + ComposerWidth : 0));
-        var roomHeight = Math.Max(0, room - chrome - (wide ? 0 : 14 + NarrowComposerHeight));
+        var roomHeight = Math.Max(0, room - chrome - (wide ? 0 : 14 + AccountHeight + NarrowComposerHeight));
         ratio = Math.Max(ratio, 0.01);
         var screenshotWidth = Math.Floor(Math.Min(roomWidth, roomHeight * ratio));
         return new DialogLayout(card, wide, screenshotWidth, Math.Floor(screenshotWidth / ratio));

@@ -78,13 +78,15 @@ struct FeedbackSender: Sendable {
     var session: URLSession = .shared
 
     /// Whether the URL took it: any 2xx; anything else, a redirect too, is not.
-    func send(_ report: FeedbackReport, screenshot: Data) async -> Bool {
+    /// With the feedback `token` of the account signed in as its bearer.
+    func send(_ report: FeedbackReport, screenshot: Data, token: String? = nil) async -> Bool {
         guard let url else { return false }
         let boundary = "smileyface-feedback-\(UUID().uuidString)"
         var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue(
             "multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let body = Self.body(fields: report.fields, screenshot: screenshot, boundary: boundary)
         do {
             let (_, response) = try await session.upload(for: request, from: body, delegate: NoRedirects())

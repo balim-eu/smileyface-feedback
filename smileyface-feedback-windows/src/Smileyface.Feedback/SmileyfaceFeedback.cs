@@ -27,6 +27,13 @@ public sealed class SmileyfaceFeedbackOptions
     /// "Don't show again".
     /// </summary>
     public bool Intro { get; init; } = true;
+
+    /// <summary>
+    /// Whether testers sign in with their account of smileyface, by a code that the smileyface api of the URL's origin
+    /// emails: the dialog shows who sends the feedback, Sign in and Sign out, and the feedback goes with the account's
+    /// access token. False unless given: it shows Anonymous.
+    /// </summary>
+    public bool EnableLogin { get; init; }
 }
 
 /// <summary>Lets testers send feedback on what a window shows.</summary>

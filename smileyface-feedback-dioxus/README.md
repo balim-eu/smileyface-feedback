@@ -21,7 +21,7 @@ smileyface-feedback-web that the crate brings into the page:
 
 ```toml
 [dependencies]
-smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.3.1" }
+smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.4.0" }
 ```
 
 Put it where it lives as long as the app, e.g. in the layout of the router,
@@ -42,17 +42,18 @@ rsx! {
 }
 ```
 
-| Property       | Default                                                               |
-| -------------- | --------------------------------------------------------------------- |
-| `url`          | required: where the feedback is posted                                |
-| `stage`        | `staging`                                                             |
-| `app_version`  | empty                                                                 |
-| `build_number` | empty                                                                 |
-| `route`        | the page's path, which only the web changes: the route of the router  |
-| `user`         | none: `SmileyfaceFeedbackUser { id, email }` of the signed-in user    |
-| `locale`       | the `lang` of the page: the language of the app, to dictate in        |
-| `texts`        | English: `SmileyfaceFeedbackTexts { title: …, ..Default::default() }` |
-| `intro`        | true: the intro as the app opens; false leaves it out                 |
+| Property       | Default                                                                  |
+| -------------- | ------------------------------------------------------------------------ |
+| `url`          | required: where the feedback is posted                                   |
+| `stage`        | `staging`                                                                |
+| `app_version`  | empty                                                                    |
+| `build_number` | empty                                                                    |
+| `route`        | the page's path, which only the web changes: the route of the router     |
+| `user`         | none: `SmileyfaceFeedbackUser { id, email }` of the signed-in user       |
+| `locale`       | the `lang` of the page: the language of the app, to dictate in           |
+| `texts`        | English: `SmileyfaceFeedbackTexts { title: …, ..Default::default() }`    |
+| `intro`        | true: the intro as the app opens; false leaves it out                    |
+| `enable_login` | false: Anonymous; true: testers sign in with their account of smileyface |
 
 It posts what every package of smileyface-feedback posts, with `platform` the
 one the app was built for: `web`, `macos`, `windows`, `linux`, `ios` or

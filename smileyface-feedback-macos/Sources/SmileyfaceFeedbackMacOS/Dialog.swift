@@ -10,6 +10,8 @@ struct DialogLayout: Equatable {
     static let padding = EdgeInsets(top: 20, leading: 24, bottom: 24, trailing: 24)
     /// The height of the message under the screenshot: three lines, and its foot.
     static let narrowComposer: CGFloat = 3 * 22 + 6 + 36 + 22
+    /// The height of who sends it above the message, and the gap to it.
+    static let account: CGFloat = 36 + 16
 
     var card: CGFloat
     var wide: Bool
@@ -24,7 +26,8 @@ struct DialogLayout: Equatable {
         let width =
             card - Self.padding.leading - Self.padding.trailing - (wide ? 24 + Self.composerWidth : 0)
         let room = CGSize(
-            width: max(0, width), height: max(0, height - chrome - (wide ? 0 : 14 + Self.narrowComposer)))
+            width: max(0, width),
+            height: max(0, height - chrome - (wide ? 0 : 14 + Self.narrowComposer + Self.account)))
         let fitted =
             room.width / max(ratio, 0.01) <= room.height
             ? CGSize(width: room.width, height: room.width / max(ratio, 0.01))
@@ -45,6 +48,8 @@ struct FeedbackDialog: View {
     /// Whether it is open, rather than opening or closing.
     let shown: Bool
     let zoom: Namespace.ID
+    let accounts: FeedbackAccounts
+    let enableLogin: Bool
     let onClose: () -> Void
     let onSend: () -> Void
 
@@ -101,12 +106,18 @@ struct FeedbackDialog: View {
                         Tools(session: session, texts: texts, palette: palette)
                     }
                     .frame(maxWidth: .infinity)
-                    Composer(session: session, texts: texts, palette: palette, writing: $writing)
-                        .frame(width: DialogLayout.composerWidth, height: max(200, layout.screenshot.height))
+                    // Who sends it and the message, as high as the screenshot.
+                    VStack(spacing: 12) {
+                        account
+                        Composer(session: session, texts: texts, palette: palette, writing: $writing)
+                            .frame(maxHeight: .infinity)
+                    }
+                    .frame(width: DialogLayout.composerWidth, height: max(200, layout.screenshot.height))
                 }
             } else {
                 slot(layout).frame(maxWidth: .infinity)
                 Tools(session: session, texts: texts, palette: palette).frame(maxWidth: .infinity)
+                account
                 Composer(session: session, texts: texts, palette: palette, writing: $writing)
                     .frame(height: DialogLayout.narrowComposer)
             }
@@ -132,6 +143,11 @@ struct FeedbackDialog: View {
                 .stroke(palette.line)
                 .shadow(color: palette.shadow, radius: 32, y: 12)
         }
+    }
+
+    /// Who sends it: the account signed in, else Anonymous.
+    private var account: some View {
+        AccountPanel(accounts: accounts, enabled: enableLogin, texts: texts, palette: palette)
     }
 
     /// Where the screenshot zooms to.

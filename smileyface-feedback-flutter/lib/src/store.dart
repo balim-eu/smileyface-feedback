@@ -1,15 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smileyface_feedback/src/account.dart';
 
 /// The bottom right corner of the window, where the smiley starts.
 const corner = Offset(1, 1);
 
 /// What the feedback keeps on the device, for the app: where the tester put
-/// the smiley and whether the intro is to show. Without storage, e.g. where
-/// the platform has none, it keeps nothing: the smiley starts in its corner
-/// and the intro shows as if for the first time.
+/// the smiley, whether the intro is to show and the account signed in.
+/// Without storage, e.g. where the platform has none, it keeps nothing: the
+/// smiley starts in its corner, the intro shows as if for the first time and
+/// nobody stays signed in.
 class FeedbackStore {
   new _(this._preferences);
 
@@ -25,6 +28,11 @@ class FeedbackStore {
   static const _x = 'smileyface-feedback.position.x';
   static const _y = 'smileyface-feedback.position.y';
   static const _introHidden = 'smileyface-feedback.intro-hidden';
+  static const _account = 'smileyface-feedback.feedback-token';
+
+  /// Where a build of 0.4.0 before the feedback token kept a whole session of
+  /// smileyface, which goes as soon as the account is read.
+  static const _formerAccount = 'smileyface-feedback.account';
 
   /// Whether the intro showed since the app started: it shows as the app
   /// opens, not again on every screen.
@@ -66,6 +74,33 @@ class FeedbackStore {
   void hideIntro() {
     final preferences = _preferences;
     if (preferences != null) unawaited(preferences.setBool(_introHidden, true));
+  }
+
+  /// The account signed in, with `enableLogin`; none when nothing is kept or
+  /// it cannot be read.
+  AccountSession? get account {
+    final preferences = _preferences;
+    if (preferences?.containsKey(_formerAccount) ?? false) {
+      unawaited(preferences!.remove(_formerAccount));
+    }
+    final json = preferences?.getString(_account);
+    if (json == null) return null;
+    try {
+      return AccountSession.fromJson(jsonDecode(json));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Keeps [session] for the next time, or forgets it: signs out.
+  void keepAccount(AccountSession? session) {
+    final preferences = _preferences;
+    if (preferences == null) return;
+    unawaited(
+      session == null
+          ? preferences.remove(_account)
+          : preferences.setString(_account, jsonEncode(session.toJson())),
+    );
   }
 
   /// The intro as if the app just started, for tests through

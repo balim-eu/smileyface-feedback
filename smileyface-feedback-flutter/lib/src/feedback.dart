@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:smileyface_feedback/src/account.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
 import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
@@ -41,6 +42,7 @@ class SmileyfaceFeedback extends StatefulWidget {
     this.texts = const SmileyfaceFeedbackTexts(),
     this.shakes,
     this.intro = true,
+    this.enableLogin = false,
     super.key,
   });
 
@@ -72,6 +74,12 @@ class SmileyfaceFeedback extends StatefulWidget {
   /// again": to shake the device on phones and tablets, to click the smiley
   /// on desktops and the web.
   final bool intro;
+
+  /// Whether testers sign in with their account of smileyface, by a code that
+  /// the smileyface api of [url]'s origin emails: the feedback shows who
+  /// sends it, Sign in and Sign out, and goes with the account's access
+  /// token. Without, it shows Anonymous.
+  final bool enableLogin;
 
   /// The intro as if the app just started, for tests: it shows once each time
   /// the app starts.
@@ -188,12 +196,19 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
       screenshot.dispose();
       return;
     }
+    final accounts = FeedbackAccounts(url: widget.url, store: _store);
     Future<bool> send(String message, Uint8List png) => _send(
       message: message,
       screenshot: png,
       route: route,
       user: user,
       locale: locale,
+      accounts: widget.enableLogin ? accounts : null,
+    );
+    final account = FeedbackAccountPanel(
+      accounts: accounts,
+      enabled: widget.enableLogin,
+      texts: widget.texts,
     );
     if (_desktop) {
       await navigator.push(
@@ -209,6 +224,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
                 screenshot: screenshot,
                 origin: origin,
                 texts: widget.texts,
+                account: account,
                 send: send,
               ),
         ),
@@ -225,6 +241,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
           screenshot: screenshot,
           origin: origin,
           texts: widget.texts,
+          account: account,
           send: send,
         ),
       ),
@@ -237,11 +254,20 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     required String route,
     required SmileyfaceFeedbackUser? user,
     required Locale locale,
+    required FeedbackAccounts? accounts,
   }) async {
     if (!widget.url.hasScheme || widget.url.host.isEmpty) return false;
     try {
+      // The account signed in sends it, else the app's user.
+      final session = accounts?.session;
+      final sender = session == null
+          ? user
+          : (id: session.account.id, email: session.account.email);
       final info = await PackageInfo.fromPlatform();
       final request = http.MultipartRequest('POST', widget.url)
+        ..headers.addAll({
+          if (session != null) 'authorization': 'Bearer ${session.token}',
+        })
         ..fields.addAll({
           'message': message,
           'appVersion': info.version,
@@ -251,8 +277,8 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
           'osVersion': kIsWeb ? '' : Platform.operatingSystemVersion,
           'locale': locale.languageCode,
           'route': route,
-          'userId': ?user?.id,
-          'email': ?user?.email,
+          'userId': ?sender?.id,
+          'email': ?sender?.email,
           'sentAt': DateTime.now().toUtc().toIso8601String(),
         })
         ..files.add(

@@ -20,6 +20,7 @@ class FeedbackPage extends StatefulWidget {
     required this.screenshot,
     required this.origin,
     required this.texts,
+    required this.account,
     required this.send,
     super.key,
   });
@@ -32,6 +33,9 @@ class FeedbackPage extends StatefulWidget {
   final Rect origin;
 
   final SmileyfaceFeedbackTexts texts;
+
+  /// Who sends it, above the message: the account signed in, else Anonymous.
+  final Widget account;
 
   final FeedbackSend send;
 
@@ -136,6 +140,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 position: _footer,
                 child: _Footer(
                   texts: widget.texts,
+                  account: widget.account,
                   session: session,
                   typing: typing,
                 ),
@@ -189,9 +194,16 @@ class _Header extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const new({required this.texts, required this.session, required this.typing});
+  const new({
+    required this.texts,
+    required this.account,
+    required this.session,
+    required this.typing,
+  });
 
   final SmileyfaceFeedbackTexts texts;
+
+  final Widget account;
 
   final FeedbackSession session;
 
@@ -242,7 +254,15 @@ class _Footer extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottom),
-            child: FeedbackComposer(texts: texts, session: session),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                account,
+                const SizedBox(height: 10),
+                FeedbackComposer(texts: texts, session: session),
+              ],
+            ),
           ),
         ),
       ],

@@ -20,7 +20,8 @@ export interface FeedbackReport {
 /** The fields of [report] in the order of every package of smileyface-feedback, the user's only with a user. */
 export declare function reportFields(report: FeedbackReport): [string, string][];
 /**
- * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data; whether it was sent: a 2xx, which a
- * redirect is not. Without a url it is not sent: fetch would post it to the page.
+ * Posts [report] and [screenshot], a PNG, to [url] as multipart/form-data, with the feedback [token] of the account
+ * signed in as its bearer; whether it was sent: a 2xx, which a redirect is not. Without a url it is not sent: fetch would post it
+ * to the page.
  */
-export declare function sendFeedback(url: string | URL, report: FeedbackReport, screenshot: Blob): Promise<boolean>;
+export declare function sendFeedback(url: string | URL, report: FeedbackReport, screenshot: Blob, token?: string | null): Promise<boolean>;

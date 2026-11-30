@@ -293,15 +293,17 @@ describe('the dialog', () => {
 		const frame = find('.frame').getBoundingClientRect();
 		expect(frame.width / frame.height).toBeCloseTo(1280 / 800, 2);
 		expect(find('.composer').getBoundingClientRect().left).toBeGreaterThan(frame.right);
-		// Beside it, the message is as high as the screenshot, the microphone in it.
+		// Beside it, who sends it and the message are as high as the screenshot, the microphone in the message.
 		await expect
 			.poll(() =>
 				Math.round(
-					find('.field').getBoundingClientRect().top - find('.frame').getBoundingClientRect().top
+					find('.account').getBoundingClientRect().top - find('.frame').getBoundingClientRect().top
 				)
 			)
 			.toBe(0);
-		expect(find('.field').offsetHeight).toBeCloseTo(find('.frame').offsetHeight, 0);
+		expect(
+			find('.field').getBoundingClientRect().bottom - find('.frame').getBoundingClientRect().bottom
+		).toBeCloseTo(0, 0);
 		expect(find('.field').contains(find('.mic'))).toBe(true);
 
 		await page.viewport(600, 900);
@@ -545,4 +547,176 @@ test('takes everything off the page when detached', async () => {
 	attached.detach();
 	expect(document.querySelector('smileyface-feedback')).toBeNull();
 	feedback = null;
+});
+
+describe('signing in', () => {
+	const ada = {
+		token: 'sff1.ada.signature',
+		expiresAt: '2099-01-01T00:00:00.000Z',
+		account: { id: 'ada-id', email: 'ada@example.com', name: 'Ada Lovelace', avatarUrl: null }
+	};
+	const kept = 'smileyface-feedback:feedback-token';
+
+	/** The smileyface api of the feedback URL: the answer of each path, and the feedback 201. */
+	function api(answers: Record<string, Response | (() => Response)>) {
+		return vi.spyOn(window, 'fetch').mockImplementation((input) => {
+			const path = new URL(input instanceof Request ? input.url : input).pathname;
+			const answer = answers[path];
+			if (answer) return Promise.resolve(typeof answer === 'function' ? answer() : answer.clone());
+			return Promise.resolve(new Response(null, { status: 201 }));
+		});
+	}
+
+	const feedbackPath = new URL(url).pathname;
+	const panel = () => find('.account');
+	const input = () => find<HTMLInputElement>('.account-input');
+	const go = () => find<HTMLButtonElement>('.account-go');
+	const action = () => find<HTMLButtonElement>('.account-action');
+
+	/** Opens the sign-in and asks for a code to [email]. */
+	async function askForCode(email = 'ada@example.com') {
+		await userEvent.click(page.elementLocator(action()));
+		await userEvent.fill(page.elementLocator(input()), email);
+		await userEvent.click(page.elementLocator(go()));
+	}
+
+	test('shows Anonymous, without signing in unless enableLogin', async () => {
+		attach();
+		await open();
+
+		expect(panel().textContent).toBe('Anonymous');
+		expect(root().querySelector('.account-action')).toBeNull();
+	});
+
+	test('signs in at the feedback url with the code that was emailed, then sends as the account', async () => {
+		const fetch = api({
+			[`${feedbackPath}/code`]: new Response(null, { status: 204 }),
+			[`${feedbackPath}/session`]: Response.json(ada)
+		});
+		attach({ enableLogin: true, user: { id: 'app-user', email: 'app@example.com' } });
+		await open();
+		expect(panel().textContent).toContain('Anonymous');
+
+		await userEvent.click(page.elementLocator(action()));
+		expect(go().disabled).toBe(true);
+		await userEvent.fill(page.elementLocator(input()), 'ada@example.com');
+		await userEvent.click(page.elementLocator(go()));
+		await expect.poll(() => input().placeholder).toBe('Code');
+		await userEvent.fill(page.elementLocator(input()), '123456');
+		await userEvent.click(page.elementLocator(go()));
+		await expect.poll(() => panel().textContent).toContain('Ada Lovelace');
+		expect(find('.avatar').textContent).toBe('AL');
+		expect(action().textContent).toBe('Sign out');
+
+		const feedbackUrl = new URL(url);
+		const at = (step: string) => {
+			const address = new URL(url);
+			address.pathname = `${feedbackUrl.pathname}/${step}`;
+			return address.href;
+		};
+		const [codeTo, codeInit] = fetch.mock.calls[0]!;
+		expect(codeTo).toBe(at('code'));
+		expect(JSON.parse(codeInit!.body as string)).toEqual({ email: 'ada@example.com' });
+		expect(fetch.mock.calls[1]![0]).toBe(at('session'));
+		expect(JSON.parse(fetch.mock.calls[1]![1]!.body as string)).toEqual({
+			email: 'ada@example.com',
+			code: '123456'
+		});
+		expect(JSON.parse(localStorage.getItem(kept)!)).toEqual(ada);
+
+		await userEvent.fill(page.elementLocator(textarea()), 'The logo is blurry.');
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => dialog()).toBeNull();
+		const [to, init] = fetch.mock.calls[2]!;
+		expect(to).toBe(url);
+		expect(init!.headers).toEqual({ authorization: 'Bearer sff1.ada.signature' });
+		const form = init!.body as FormData;
+		expect(form.get('userId')).toBe('ada-id');
+		expect(form.get('email')).toBe('ada@example.com');
+
+		// Signed in on the next page too, until it signs out.
+		reattach({ enableLogin: true });
+		await open();
+		expect(panel().textContent).toContain('Ada Lovelace');
+		await userEvent.click(page.elementLocator(action()));
+		expect(panel().textContent).toContain('Anonymous');
+		expect(localStorage.getItem(kept)).toBeNull();
+	});
+
+	test('says when no account has the email, when the code is wrong, and after too many tries', async () => {
+		api({
+			[`${feedbackPath}/code`]: () => new Response(null, { status: 404 }),
+			[`${feedbackPath}/session`]: () => new Response(null, { status: 401 })
+		});
+		attach({ enableLogin: true });
+		await open();
+		await askForCode('nobody@example.com');
+		await expect
+			.poll(() => panel().textContent)
+			.toContain('There is no smileyface account with this email.');
+
+		vi.restoreAllMocks();
+		api({ [`${feedbackPath}/code`]: () => new Response(null, { status: 429 }) });
+		await userEvent.click(page.elementLocator(go()));
+		await expect.poll(() => panel().textContent).toContain('Too many tries.');
+
+		vi.restoreAllMocks();
+		api({
+			[`${feedbackPath}/code`]: new Response(null, { status: 204 }),
+			[`${feedbackPath}/session`]: () => new Response(null, { status: 401 })
+		});
+		await userEvent.click(page.elementLocator(go()));
+		await expect.poll(() => input().placeholder).toBe('Code');
+		await userEvent.fill(page.elementLocator(input()), '000000');
+		await userEvent.click(page.elementLocator(go()));
+		await expect.poll(() => panel().textContent).toContain('The code is wrong or has expired.');
+	});
+
+	test("says when the account isn't one of the project's", async () => {
+		api({
+			[`${feedbackPath}/code`]: new Response(null, { status: 204 }),
+			[`${feedbackPath}/session`]: () => Response.json({ error: 'not_member' }, { status: 403 })
+		});
+		attach({ enableLogin: true });
+		await open();
+		await askForCode('outsider@example.com');
+		await expect.poll(() => input().placeholder).toBe('Code');
+		await userEvent.fill(page.elementLocator(input()), '123456');
+		await userEvent.click(page.elementLocator(go()));
+		await expect
+			.poll(() => panel().textContent)
+			.toContain("This account isn't part of this project.");
+		expect(localStorage.getItem(kept)).toBeNull();
+	});
+
+	test('signs out when the token ended, and sends anonymously, without renewing it', async () => {
+		localStorage.setItem(kept, JSON.stringify({ ...ada, expiresAt: '2000-01-01T00:00:00.000Z' }));
+		const fetch = api({});
+		attach({ enableLogin: true });
+		await open();
+		expect(panel().textContent).toContain('Anonymous');
+		await userEvent.fill(page.elementLocator(textarea()), 'Anonymous now');
+		await userEvent.click(page.elementLocator(sendButton()));
+		await expect.poll(() => dialog()).toBeNull();
+		expect(fetch.mock.calls).toHaveLength(1);
+		expect(fetch.mock.calls[0]![1]!.headers).toEqual({});
+		expect(localStorage.getItem(kept)).toBeNull();
+	});
+
+	test('forgets a whole session of smileyface that a build before kept', async () => {
+		localStorage.setItem(
+			'smileyface-feedback:account',
+			JSON.stringify({
+				accessToken: 'access-1',
+				refreshToken: 'refresh-1',
+				expiresAt: ada.expiresAt,
+				account: ada.account
+			})
+		);
+		api({});
+		attach({ enableLogin: true });
+		await open();
+		expect(panel().textContent).toContain('Anonymous');
+		expect(localStorage.getItem('smileyface-feedback:account')).toBeNull();
+	});
 });

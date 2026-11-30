@@ -33,26 +33,56 @@ tester drags the smiley stays for the next time; away from its corner, a badge
 at its bottom right puts it back. An empty feedback URL keeps the feedback there all the
 same, and sending it fails.
 
+Above the message the feedback shows who sends it: Anonymous, unless the
+option `enableLogin` of each package, false unless given, lets testers sign
+in with their account of smileyface. Then Sign in asks for the email, the
+smileyface api emails a code of six digits, and the code signs in; the
+feedback shows the account's picture and name, with Sign out, and the
+account stays signed in on the device until then, or for 30 days.
+
+## Signing in
+
+With `enableLogin`, the packages sign in at the feedback URL itself, `/code`
+and `/session` after its path, its query and so the project's key kept, e.g.
+`https://api.smileyface.dev/projects/<id>/feedback/code?token=<key>`, as JSON:
+
+| Request                                       | Answer                                                                                                                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST …/feedback/code` `{"email"}`            | `204` once the code is emailed; `404` without an account of smileyface for it, `429` after too many                                                                                       |
+| `POST …/feedback/session` `{"email", "code"}` | `{"token", "expiresAt", "account": {"id", "email", "name", "avatarUrl"?}}`; `401` for a wrong code, `403` `not_member` for an account that is none of the project's, `429` after too many |
+
+The token names the account in the feedback of this project alone, for 30
+days, and only for one of the project's members or the team: it is no
+session of smileyface, which never reaches the app. The app runs on sites and
+devices of its own, where whatever else runs may read what it keeps; a token
+taken there can only send this project's feedback under this name. The
+packages keep it where they keep the smiley's place, send the feedback as the
+account until it ends, then sign out: nothing renews it, the tester signs in
+again. A whole session of smileyface that a build of 0.4.0 before kept goes
+as soon as the package reads its account.
+
 ## What the URL receives
 
 One `POST` to the feedback URL, query included, as `multipart/form-data`:
 
-| Part                        | Content                                                |
-| --------------------------- | ------------------------------------------------------ |
-| `message`                   | what the tester wrote or dictated                      |
-| `appVersion`, `buildNumber` | the version of the app and its build                   |
-| `stage`                     | the stage of the app, e.g. `staging`                   |
-| `platform`                  | `android`, `ios`, `macos`, `windows`, `linux` or `web` |
-| `osVersion`                 | the version of the operating system, empty on the web  |
-| `locale`                    | the language of the app, e.g. `en`                     |
-| `route`                     | where in the app the tester was, if the app tells      |
-| `userId`, `email`           | the signed-in user, left out without one               |
-| `sentAt`                    | when it was sent, in ISO 8601 and UTC                  |
-| `screenshot`                | `screenshot.png`, the screenshot with the drawing      |
+| Part                        | Content                                                                    |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `message`                   | what the tester wrote or dictated                                          |
+| `appVersion`, `buildNumber` | the version of the app and its build                                       |
+| `stage`                     | the stage of the app, e.g. `staging`                                       |
+| `platform`                  | `android`, `ios`, `macos`, `windows`, `linux` or `web`                     |
+| `osVersion`                 | the version of the operating system, empty on the web                      |
+| `locale`                    | the language of the app, e.g. `en`                                         |
+| `route`                     | where in the app the tester was, if the app tells                          |
+| `userId`, `email`           | the account signed in, else the app's signed-in user, left out without one |
+| `sentAt`                    | when it was sent, in ISO 8601 and UTC                                      |
+| `screenshot`                | `screenshot.png`, the screenshot with the drawing                          |
 
 Any 2xx is sent; anything else, redirects too, keeps the feedback open, and
-the tester can send again. There is no auth header: put a secret into the
-URL, e.g. `?token=…`. On the web, answer with `Access-Control-Allow-Origin`.
+the tester can send again. With an account signed in, it comes with
+`Authorization: Bearer` and the account's feedback token; else there is no auth
+header: put a secret into the URL, e.g. `?token=…`. On the web, answer with
+`Access-Control-Allow-Origin`, and a preflight when it has the header.
 
 ## Checks
 

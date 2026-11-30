@@ -46,15 +46,16 @@ WidgetsApp.router(
 )
 ```
 
-| Parameter | Default                                                            |
-| --------- | ------------------------------------------------------------------ |
-| `url`     | required: where the feedback is posted                             |
-| `stage`   | `staging`                                                          |
-| `route`   | the router's location                                              |
-| `user`    | none: `() => (id: …, email: …)` of the signed-in user              |
-| `texts`   | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate |
-| `intro`   | true: the intro as the app opens; false leaves it out              |
-| `shakes`  | the accelerometer on Android, iOS and the web                      |
+| Parameter     | Default                                                                  |
+| ------------- | ------------------------------------------------------------------------ |
+| `url`         | required: where the feedback is posted                                   |
+| `stage`       | `staging`                                                                |
+| `route`       | the router's location                                                    |
+| `user`        | none: `() => (id: …, email: …)` of the signed-in user                    |
+| `texts`       | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate       |
+| `intro`       | true: the intro as the app opens; false leaves it out                    |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface |
+| `shakes`      | the accelerometer on Android, iOS and the web                            |
 
 It posts `multipart/form-data`: `message`, `appVersion`, `buildNumber`,
 `stage`, `platform`, `osVersion`, `locale`, `route`, `userId`, `email`,

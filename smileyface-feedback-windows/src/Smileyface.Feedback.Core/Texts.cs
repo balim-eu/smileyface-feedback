@@ -66,4 +66,43 @@ public sealed record SmileyfaceFeedbackTexts
 
     /// <summary>The button that closes the intro.</summary>
     public string GotIt { get; init; } = "Got it";
+
+    /// <summary>Who sends the feedback without an account signed in.</summary>
+    public string Anonymous { get; init; } = "Anonymous";
+
+    /// <summary>The button that opens the sign-in, with <c>EnableLogin</c>, and that signs in with the code.</summary>
+    public string SignIn { get; init; } = "Sign in";
+
+    /// <summary>The button that signs the account out.</summary>
+    public string SignOut { get; init; } = "Sign out";
+
+    /// <summary>What the sign-in says first.</summary>
+    public string SignInTitle { get; init; } = "Sign in with your smileyface account";
+
+    /// <summary>The placeholder of the email.</summary>
+    public string Email { get; init; } = "Email";
+
+    /// <summary>The button that emails the code.</summary>
+    public string SendCode { get; init; } = "Send code";
+
+    /// <summary>What the sign-in says once the code went out.</summary>
+    public string CodeSent { get; init; } = "Enter the code we emailed you.";
+
+    /// <summary>The placeholder of the code.</summary>
+    public string Code { get; init; } = "Code";
+
+    /// <summary>What the sign-in says when no account of smileyface has the email.</summary>
+    public string NoAccount { get; init; } = "There is no smileyface account with this email.";
+
+    /// <summary>What the sign-in says when the code is wrong or too old.</summary>
+    public string WrongCode { get; init; } = "The code is wrong or has expired.";
+
+    /// <summary>What the sign-in says when the account is none of the project's members, nor on the team.</summary>
+    public string NotMember { get; init; } = "This account isn't part of this project. Ask the team to add you.";
+
+    /// <summary>What the sign-in says after too many codes or tries for now.</summary>
+    public string TooMany { get; init; } = "Too many tries. Wait a few minutes, then try again.";
+
+    /// <summary>What the sign-in says when it failed otherwise.</summary>
+    public string SignInFailed { get; init; } = "Signing in failed. Try again.";
 }

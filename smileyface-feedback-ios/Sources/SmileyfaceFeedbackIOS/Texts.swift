@@ -33,6 +33,32 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
     public var dontShowAgain: String
     /// The button that closes the intro.
     public var gotIt: String
+    /// Who sends the feedback without an account signed in.
+    public var anonymous: String
+    /// The button that opens the sign-in, with `enableLogin`, and that signs in with the code.
+    public var signIn: String
+    /// The button that signs the account out.
+    public var signOut: String
+    /// What the sign-in says first.
+    public var signInTitle: String
+    /// The placeholder of the email.
+    public var email: String
+    /// The button that emails the code.
+    public var sendCode: String
+    /// What the sign-in says once the code went out.
+    public var codeSent: String
+    /// The placeholder of the code.
+    public var code: String
+    /// What the sign-in says when no account of smileyface has the email.
+    public var noAccount: String
+    /// What the sign-in says when the code is wrong or too old.
+    public var wrongCode: String
+    /// What the sign-in says when the account is none of the project's members, nor on the team.
+    public var notMember: String
+    /// What the sign-in says after too many codes or tries for now.
+    public var tooMany: String
+    /// What the sign-in says when it failed otherwise.
+    public var signInFailed: String
 
     public init(
         title: String = "Feedback",
@@ -52,7 +78,20 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
             "Shake your device on any screen to tell us what should be different: draw on a screenshot, then write "
             + "or say it.",
         dontShowAgain: String = "Don't show again",
-        gotIt: String = "Got it"
+        gotIt: String = "Got it",
+        anonymous: String = "Anonymous",
+        signIn: String = "Sign in",
+        signOut: String = "Sign out",
+        signInTitle: String = "Sign in with your smileyface account",
+        email: String = "Email",
+        sendCode: String = "Send code",
+        codeSent: String = "Enter the code we emailed you.",
+        code: String = "Code",
+        noAccount: String = "There is no smileyface account with this email.",
+        wrongCode: String = "The code is wrong or has expired.",
+        notMember: String = "This account isn't part of this project. Ask the team to add you.",
+        tooMany: String = "Too many tries. Wait a few minutes, then try again.",
+        signInFailed: String = "Signing in failed. Try again."
     ) {
         self.title = title
         self.cancel = cancel
@@ -70,6 +109,19 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         self.shakeBody = shakeBody
         self.dontShowAgain = dontShowAgain
         self.gotIt = gotIt
+        self.anonymous = anonymous
+        self.signIn = signIn
+        self.signOut = signOut
+        self.signInTitle = signInTitle
+        self.email = email
+        self.sendCode = sendCode
+        self.codeSent = codeSent
+        self.code = code
+        self.noAccount = noAccount
+        self.wrongCode = wrongCode
+        self.notMember = notMember
+        self.tooMany = tooMany
+        self.signInFailed = signInFailed
     }
 }
 #endif

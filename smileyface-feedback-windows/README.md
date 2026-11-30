@@ -27,13 +27,13 @@ licenses in `licenses/`, in light and dark mode.
 ## Use
 
 An app references `Smileyface.Feedback.csproj` from a clone of the repository
-at its tag, e.g. `git clone --depth 1 --branch 0.3.1
-https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.3.1`,
+at its tag, e.g. `git clone --depth 1 --branch 0.4.0
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.4.0`,
 where testers use it, e.g. in development and staging:
 
 ```xml
 <ItemGroup Condition="'$(Stage)' != 'production'">
-  <ProjectReference Include="..\..\.smileyface-feedback\0.3.1\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+  <ProjectReference Include="..\..\.smileyface-feedback\0.4.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
 </ItemGroup>
 ```
 
@@ -53,14 +53,15 @@ SmileyfaceFeedback.Attach(window, new SmileyfaceFeedbackOptions
 window.Activate();
 ```
 
-| Option  | Default                                                                     |
-| ------- | --------------------------------------------------------------------------- |
-| `Url`   | required: where the feedback is posted                                      |
-| `Stage` | `staging`                                                                   |
-| `Route` | none: where in the app the tester is                                        |
-| `User`  | none: the signed-in user                                                    |
-| `Texts` | English: `new SmileyfaceFeedbackTexts { Title = …, Send = … }` to translate |
-| `Intro` | true: the intro as the app opens; false leaves it out                       |
+| Option        | Default                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| `Url`         | required: where the feedback is posted                                      |
+| `Stage`       | `staging`                                                                   |
+| `Route`       | none: where in the app the tester is                                        |
+| `User`        | none: the signed-in user                                                    |
+| `Texts`       | English: `new SmileyfaceFeedbackTexts { Title = …, Send = … }` to translate |
+| `Intro`       | true: the intro as the app opens; false leaves it out                       |
+| `EnableLogin` | false: Anonymous; true: testers sign in with their account of smileyface    |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `windows`: see [the repository's README](../README.md). Dictation needs the

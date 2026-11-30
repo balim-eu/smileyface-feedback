@@ -28,7 +28,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.3.1"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.4.0"
 }
 ```
 
@@ -72,6 +72,7 @@ if (import.meta.env.STAGE !== 'production') {
 | `osVersion`   | empty                                                                      |
 | `texts`       | English: `{ title: …, send: … }` to translate                              |
 | `intro`       | true: the intro as the page opens; false leaves it out                     |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface   |
 | `capture`     | the page drawn from its DOM: the app's own screenshot, e.g. Electron's     |
 
 `attachFeedback` gives `open()`, which opens the feedback as a click on the

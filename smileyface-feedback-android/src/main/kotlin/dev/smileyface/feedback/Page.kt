@@ -107,7 +107,12 @@ internal fun fit(ratio: Float, area: Size): Size {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FeedbackPage(session: FeedbackSession, texts: SmileyfaceFeedbackTexts, onClose: () -> Unit) {
+internal fun FeedbackPage(
+    session: FeedbackSession,
+    texts: SmileyfaceFeedbackTexts,
+    onClose: () -> Unit,
+    account: @Composable () -> Unit = {},
+) {
     val palette = Palette.current()
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -177,6 +182,7 @@ internal fun FeedbackPage(session: FeedbackSession, texts: SmileyfaceFeedbackTex
                 session = session,
                 texts = texts,
                 typing = typing,
+                account = account,
                 modifier = Modifier.graphicsLayer { translationY = (1 - entrance.value) * size.height },
             )
         }
@@ -315,6 +321,7 @@ private fun Footer(
     session: FeedbackSession,
     texts: SmileyfaceFeedbackTexts,
     typing: Boolean,
+    account: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = Palette.current()
@@ -331,6 +338,8 @@ private fun Footer(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Who sends it above the message: the account signed in, else Anonymous.
+            account()
             Composer(session, texts)
         }
     }
@@ -494,7 +503,7 @@ private fun MicButton(listening: Boolean, enabled: Boolean, label: String, onCli
 
 /** A button of text, like Cancel and Undo, faded while it can't be pressed. */
 @Composable
-private fun TextButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TextButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = Palette.current()
     BasicText(
         label,

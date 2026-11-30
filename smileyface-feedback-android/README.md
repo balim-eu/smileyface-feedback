@@ -21,10 +21,10 @@ which an app includes from a clone of the repository at its tag, e.g. in
 `settings.gradle.kts`:
 
 ```kotlin
-val feedback = file(".gradle/smileyface-feedback/0.3.1")
+val feedback = file(".gradle/smileyface-feedback/0.4.0")
 if (!feedback.exists()) {
     providers.exec {
-        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.3.1",
+        commandLine("git", "clone", "--quiet", "--depth", "1", "--branch", "0.4.0",
             "https://github.com/balim-eu/smileyface-feedback", feedback.path)
     }.result.get()
 }
@@ -35,7 +35,7 @@ and depends on it where testers use it, e.g. in development and staging:
 
 ```kotlin
 dependencies {
-    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.3.1")
+    "stagingImplementation"("dev.smileyface:smileyface-feedback-android:0.4.0")
 }
 ```
 
@@ -54,15 +54,16 @@ setContent {
 }
 ```
 
-| Parameter | Default                                                              |
-| --------- | -------------------------------------------------------------------- |
-| `url`     | required: where the feedback is posted                               |
-| `stage`   | `staging`                                                            |
-| `route`   | none: where in the app the tester is                                 |
-| `user`    | none: the signed-in user                                             |
-| `texts`   | English: `SmileyfaceFeedbackTexts(title = …, send = …)` to translate |
-| `intro`   | true: the intro as the app opens; false leaves it out                |
-| `shakes`  | none: what opens it besides shaking the device                       |
+| Parameter     | Default                                                                  |
+| ------------- | ------------------------------------------------------------------------ |
+| `url`         | required: where the feedback is posted                                   |
+| `stage`       | `staging`                                                                |
+| `route`       | none: where in the app the tester is                                     |
+| `user`        | none: the signed-in user                                                 |
+| `texts`       | English: `SmileyfaceFeedbackTexts(title = …, send = …)` to translate     |
+| `intro`       | true: the intro as the app opens; false leaves it out                    |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface |
+| `shakes`      | none: what opens it besides shaking the device                           |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `android`: see [the repository's README](../README.md). Its manifest brings the

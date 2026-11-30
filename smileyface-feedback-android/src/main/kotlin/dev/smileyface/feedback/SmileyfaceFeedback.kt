@@ -70,6 +70,32 @@ public data class SmileyfaceFeedbackTexts(
     val dontShowAgain: String = "Don't show again",
     /** The button that closes the intro. */
     val gotIt: String = "Got it",
+    /** Who sends the feedback without an account signed in. */
+    val anonymous: String = "Anonymous",
+    /** The button that opens the sign-in, with `enableLogin`, and that signs in with the code. */
+    val signIn: String = "Sign in",
+    /** The button that signs the account out. */
+    val signOut: String = "Sign out",
+    /** What the sign-in says first. */
+    val signInTitle: String = "Sign in with your smileyface account",
+    /** The hint of the email. */
+    val email: String = "Email",
+    /** The button that emails the code. */
+    val sendCode: String = "Send code",
+    /** What the sign-in says once the code went out. */
+    val codeSent: String = "Enter the code we emailed you.",
+    /** The hint of the code. */
+    val code: String = "Code",
+    /** What the sign-in says when no account of smileyface has the email. */
+    val noAccount: String = "There is no smileyface account with this email.",
+    /** What the sign-in says when the code is wrong or too old. */
+    val wrongCode: String = "The code is wrong or has expired.",
+    /** What the sign-in says when the account is none of the project's members, nor on the team. */
+    val notMember: String = "This account isn't part of this project. Ask the team to add you.",
+    /** What the sign-in says after too many codes or tries for now. */
+    val tooMany: String = "Too many tries. Wait a few minutes, then try again.",
+    /** What the sign-in says when it failed otherwise. */
+    val signInFailed: String = "Signing in failed. Try again.",
 )
 
 /**
@@ -88,6 +114,9 @@ public data class SmileyfaceFeedbackTexts(
  * @param shakes What opens the feedback besides shaking the device.
  * @param intro Whether the intro shows as the app opens, once each time it starts, until the tester ticks "Don't show
  *   again".
+ * @param enableLogin Whether testers sign in with their account of smileyface, by a code that the smileyface api of
+ *   [url]'s origin emails: the page shows who sends the feedback, Sign in and Sign out, and the feedback goes with the
+ *   account's access token. Without, it shows Anonymous.
  */
 @Composable
 public fun SmileyfaceFeedback(
@@ -99,6 +128,7 @@ public fun SmileyfaceFeedback(
     texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
     shakes: Flow<Unit>? = null,
     intro: Boolean = true,
+    enableLogin: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -111,6 +141,8 @@ public fun SmileyfaceFeedback(
     val currentStage by rememberUpdatedState(stage)
     val sender = remember(url) { FeedbackSender(url) }
     val store = remember { FeedbackStore(context) }
+    val accounts = remember(url) { FeedbackAccounts(url, store) }
+    val currentEnableLogin by rememberUpdatedState(enableLogin)
     var showsIntro by remember { mutableStateOf(false) }
     var dontShowAgain by remember { mutableStateOf(false) }
 
@@ -139,8 +171,12 @@ public fun SmileyfaceFeedback(
                 val user = currentUser()
                 val stage = currentStage
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                val login = currentEnableLogin
                 session = FeedbackSession(screenshot, Dictation(context)) { message, png ->
-                    sender.send(FeedbackReport.now(context, message, stage, route, user), png)
+                    // The account signed in sends it, else the app's user.
+                    val account = if (login) accounts.current() else null
+                    val from = account?.let { SmileyfaceFeedbackUser(it.account.id, it.account.email) } ?: user
+                    sender.send(FeedbackReport.now(context, message, stage, route, from), png, account?.token)
                 }
             }
         }
@@ -184,7 +220,12 @@ public fun SmileyfaceFeedback(
             }
         }
         session?.let { current ->
-            FeedbackPage(current, texts, onClose = { session = null })
+            FeedbackPage(
+                current,
+                texts,
+                account = { AccountPanel(accounts, enableLogin, texts) },
+                onClose = { session = null },
+            )
         }
     }
 }

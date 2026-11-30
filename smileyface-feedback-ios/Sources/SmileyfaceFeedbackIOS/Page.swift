@@ -18,6 +18,8 @@ enum Zoom: Hashable {
 struct FeedbackPage: View {
     @Bindable var session: FeedbackSession
     let texts: SmileyfaceFeedbackTexts
+    let accounts: FeedbackAccounts
+    let enableLogin: Bool
     let onClose: () -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -27,11 +29,13 @@ struct FeedbackPage: View {
     @Namespace private var zoom
 
     init(
-        session: FeedbackSession, texts: SmileyfaceFeedbackTexts, shown: Bool = false,
-        onClose: @escaping () -> Void
+        session: FeedbackSession, texts: SmileyfaceFeedbackTexts, accounts: FeedbackAccounts = FeedbackAccounts(),
+        enableLogin: Bool = false, shown: Bool = false, onClose: @escaping () -> Void
     ) {
         self.session = session
         self.texts = texts
+        self.accounts = accounts
+        self.enableLogin = enableLogin
         self.onClose = onClose
         _shown = State(initialValue: shown)
     }
@@ -118,15 +122,19 @@ struct FeedbackPage: View {
                 Tools(session: session, texts: texts, palette: palette)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            Composer(session: session, texts: texts, palette: palette, writing: $writing)
-                .padding(16)
-                .frame(maxWidth: .infinity)
-                .background {
-                    UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
-                        .fill(palette.surface)
-                        .shadow(color: palette.shadow, radius: 10, y: -4)
-                        .ignoresSafeArea(edges: .bottom)
-                }
+            // Who sends it above the message: the account signed in, else Anonymous.
+            VStack(spacing: 10) {
+                AccountPanel(accounts: accounts, enabled: enableLogin, texts: texts, palette: palette)
+                Composer(session: session, texts: texts, palette: palette, writing: $writing)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
+                    .fill(palette.surface)
+                    .shadow(color: palette.shadow, radius: 10, y: -4)
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
         .animation(.easeOut(duration: 0.25), value: writing)
     }

@@ -81,7 +81,18 @@ public sealed class FeedbackSender(Uri? url, HttpClient? client = null)
     private readonly HttpClient _client = client ?? _network;
 
     /// <summary>Whether the URL took it: any 2xx; anything else, a redirect too, is not.</summary>
-    public async Task<bool> SendAsync(FeedbackReport report, byte[] screenshot, CancellationToken cancellation = default)
+    public Task<bool> SendAsync(FeedbackReport report, byte[] screenshot, CancellationToken cancellation = default) =>
+        SendAsync(report, screenshot, null, cancellation);
+
+    /// <summary>
+    /// Whether the URL took it: any 2xx; anything else, a redirect too, is not. With the feedback
+    /// <paramref name="token"/> of the account signed in as its bearer.
+    /// </summary>
+    public async Task<bool> SendAsync(
+        FeedbackReport report,
+        byte[] screenshot,
+        string? token,
+        CancellationToken cancellation = default)
     {
         if (url is null)
         {
@@ -97,7 +108,12 @@ public sealed class FeedbackSender(Uri? url, HttpClient? client = null)
         form.Add(png);
         try
         {
-            using var response = await _client.PostAsync(url, form, cancellation).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+            if (token is not null)
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+            using var response = await _client.SendAsync(request, cancellation).ConfigureAwait(false);
             return response.IsSuccessStatusCode;
         }
         catch (HttpRequestException)

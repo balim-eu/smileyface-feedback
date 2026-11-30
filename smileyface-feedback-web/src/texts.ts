@@ -38,6 +38,32 @@ export interface SmileyfaceFeedbackTexts {
 	dontShowAgain: string;
 	/** The button that closes the intro. */
 	gotIt: string;
+	/** Who sends the feedback without an account signed in. */
+	anonymous: string;
+	/** The button that opens the sign-in, with `enableLogin`, and that signs in with the code. */
+	signIn: string;
+	/** The button that signs the account out. */
+	signOut: string;
+	/** What the sign-in says first. */
+	signInTitle: string;
+	/** The placeholder of the email. */
+	email: string;
+	/** The button that emails the code. */
+	sendCode: string;
+	/** What the sign-in says once the code went out. */
+	codeSent: string;
+	/** The placeholder of the code. */
+	code: string;
+	/** What the sign-in says when no account of smileyface has the email. */
+	noAccount: string;
+	/** What the sign-in says when the code is wrong or too old. */
+	wrongCode: string;
+	/** What the sign-in says when the account is none of the project's members, nor on the team. */
+	notMember: string;
+	/** What the sign-in says after too many codes or tries for now. */
+	tooMany: string;
+	/** What the sign-in says when it failed otherwise. */
+	signInFailed: string;
 }
 
 export const englishTexts: SmileyfaceFeedbackTexts = {
@@ -60,5 +86,18 @@ export const englishTexts: SmileyfaceFeedbackTexts = {
 	smileyBody:
 		'Click the smiley on any page to tell us what should be different: draw on a screenshot, then write or say it. Drag it anywhere; the arrow at its bottom right puts it back.',
 	dontShowAgain: "Don't show again",
-	gotIt: 'Got it'
+	gotIt: 'Got it',
+	anonymous: 'Anonymous',
+	signIn: 'Sign in',
+	signOut: 'Sign out',
+	signInTitle: 'Sign in with your smileyface account',
+	email: 'Email',
+	sendCode: 'Send code',
+	codeSent: 'Enter the code we emailed you.',
+	code: 'Code',
+	noAccount: 'There is no smileyface account with this email.',
+	wrongCode: 'The code is wrong or has expired.',
+	notMember: "This account isn't part of this project. Ask the team to add you.",
+	tooMany: 'Too many tries. Wait a few minutes, then try again.',
+	signInFailed: 'Signing in failed. Try again.'
 };

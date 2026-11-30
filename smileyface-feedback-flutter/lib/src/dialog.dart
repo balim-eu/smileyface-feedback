@@ -33,6 +33,7 @@ class FeedbackDialog extends StatefulWidget {
     required this.screenshot,
     required this.origin,
     required this.texts,
+    required this.account,
     required this.send,
     super.key,
   });
@@ -45,6 +46,9 @@ class FeedbackDialog extends StatefulWidget {
   final Rect origin;
 
   final SmileyfaceFeedbackTexts texts;
+
+  /// Who sends it, above the message: the account signed in, else Anonymous.
+  final Widget account;
 
   final FeedbackSend send;
 
@@ -199,10 +203,20 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                                       screenshot,
                                       tools,
                                       fade(
-                                        FeedbackComposer(
-                                          texts: texts,
-                                          session: session,
-                                          expand: true,
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            widget.account,
+                                            const SizedBox(height: 12),
+                                            Expanded(
+                                              child: FeedbackComposer(
+                                                texts: texts,
+                                                session: session,
+                                                expand: true,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     )
@@ -215,6 +229,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                                         const SizedBox(height: _toolsGap),
                                         Center(child: tools),
                                         const SizedBox(height: 14),
+                                        fade(widget.account),
+                                        const SizedBox(height: 12),
                                         fade(
                                           FeedbackComposer(
                                             texts: texts,

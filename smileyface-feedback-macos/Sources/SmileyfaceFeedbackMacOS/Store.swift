@@ -1,13 +1,17 @@
 #if os(macOS)
 import Foundation
 
-/// What the feedback keeps for the app in its user defaults: where the tester put the smiley and whether the intro
-/// is to show.
+/// What the feedback keeps for the app in its user defaults: where the tester put the smiley, whether the intro is
+/// to show and the account signed in.
 @MainActor
 enum FeedbackStore {
     private static let x = "smileyface-feedback.position.x"
     private static let y = "smileyface-feedback.position.y"
     private static let introHidden = "smileyface-feedback.intro-hidden"
+    private static let accountKey = "smileyface-feedback.feedback-token"
+    /// Where a build of 0.4.0 before the feedback token kept a whole session of
+    /// smileyface, which goes as soon as the account is read.
+    private static let formerAccountKey = "smileyface-feedback.account"
 
     /// Where it keeps them, the app's user defaults unless a test says else.
     static var defaults = UserDefaults.standard
@@ -43,6 +47,22 @@ enum FeedbackStore {
 
     /// The tester ticked "Don't show again".
     static func hideIntro() { defaults.set(true, forKey: introHidden) }
+
+    /// The account signed in, with `enableLogin`; nil to sign it out.
+    static var account: AccountSession? {
+        get {
+            defaults.removeObject(forKey: formerAccountKey)
+            guard let data = defaults.data(forKey: accountKey) else { return nil }
+            return try? JSONDecoder().decode(AccountSession.self, from: data)
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: accountKey)
+            } else {
+                defaults.removeObject(forKey: accountKey)
+            }
+        }
+    }
 
     /// The intro as if the app just started, for tests.
     static func resetLaunch() { introShown = false }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- smileyface-feedback-web 0.4.0: who sends the feedback, above the message, Anonymous or with the property `enable_login` the tester's account of smileyface, signed in with a code by email.
+- Texts: `anonymous`, `sign_in`, `sign_out`, `sign_in_title`, `email`, `send_code`, `code_sent`, `code`, `no_account`, `wrong_code` and `sign_in_failed`.
+
 ## 0.3.1
 
 - smileyface-feedback-web 0.3.1: the button that puts the smiley back is a badge at its bottom right, on either side of the window, over the smiley and moving with it, dragged too; it shows away from its corner only, as before. The intro says the arrow at its bottom right puts it back.

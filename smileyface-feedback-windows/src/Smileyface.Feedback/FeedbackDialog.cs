@@ -48,6 +48,8 @@ internal sealed partial class FeedbackDialog : Grid
     private readonly CompositeTransform _zoom = new();
     private readonly Canvas _lines = new();
     private readonly Border _hint = new() { CornerRadius = new CornerRadius(999), Padding = new Thickness(12, 4, 12, 4) };
+    /// <summary>Who sends it above the message, beside the screenshot as high as it.</summary>
+    private readonly Grid _side = new() { RowSpacing = 12 };
     private readonly Border _composer = new()
     {
         CornerRadius = new CornerRadius(18),
@@ -82,6 +84,7 @@ internal sealed partial class FeedbackDialog : Grid
         int height,
         Palette palette,
         SmileyfaceFeedbackTexts texts,
+        UIElement account,
         Func<string, byte[], Task<bool>> deliver)
     {
         _pixels = pixels;
@@ -206,7 +209,12 @@ internal sealed partial class FeedbackDialog : Grid
             _composer.BorderBrush = Palette.Brush(_palette.Line);
             _composer.BorderThickness = new Thickness(1);
         };
-        _body.Children.Add(Chrome(_composer));
+        _side.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _side.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _side.Children.Add(account);
+        SetRow(_composer, 1);
+        _side.Children.Add(_composer);
+        _body.Children.Add(Chrome(_side));
         SetRow(_body, 1);
         content.Children.Add(_body);
 
@@ -398,17 +406,21 @@ internal sealed partial class FeedbackDialog : Grid
         {
             _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(DialogLayout.ComposerWidth) });
-            SetColumn(_composer, 1);
-            SetRow(_composer, 0);
+            SetColumn(_side, 1);
+            SetRow(_side, 0);
+            // Who sends it and the message, as high as the screenshot.
+            _side.Height = layout.ComposerHeight;
+            _composer.Height = double.NaN;
         }
         else
         {
             _body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            SetColumn(_composer, 0);
-            SetRow(_composer, 1);
+            SetColumn(_side, 0);
+            SetRow(_side, 1);
+            _side.Height = double.NaN;
+            _composer.Height = layout.ComposerHeight;
         }
-        _composer.Height = layout.ComposerHeight;
         Redraw();
     }
 

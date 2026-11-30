@@ -1,3 +1,4 @@
+export type { SmileyfaceAccount } from './account';
 export type { Screenshot } from './capture';
 export {
 	attachFeedback,

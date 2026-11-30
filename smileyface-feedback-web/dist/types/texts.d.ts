@@ -38,5 +38,31 @@ export interface SmileyfaceFeedbackTexts {
     dontShowAgain: string;
     /** The button that closes the intro. */
     gotIt: string;
+    /** Who sends the feedback without an account signed in. */
+    anonymous: string;
+    /** The button that opens the sign-in, with `enableLogin`, and that signs in with the code. */
+    signIn: string;
+    /** The button that signs the account out. */
+    signOut: string;
+    /** What the sign-in says first. */
+    signInTitle: string;
+    /** The placeholder of the email. */
+    email: string;
+    /** The button that emails the code. */
+    sendCode: string;
+    /** What the sign-in says once the code went out. */
+    codeSent: string;
+    /** The placeholder of the code. */
+    code: string;
+    /** What the sign-in says when no account of smileyface has the email. */
+    noAccount: string;
+    /** What the sign-in says when the code is wrong or too old. */
+    wrongCode: string;
+    /** What the sign-in says when the account is none of the project's members, nor on the team. */
+    notMember: string;
+    /** What the sign-in says after too many codes or tries for now. */
+    tooMany: string;
+    /** What the sign-in says when it failed otherwise. */
+    signInFailed: string;
 }
 export declare const englishTexts: SmileyfaceFeedbackTexts;

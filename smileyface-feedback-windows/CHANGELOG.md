@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Who sends the feedback, above the message: Anonymous, or with `EnableLogin` the tester's account of smileyface, which signs in with a code of six digits by email at the feedback URL itself, `/code` and `/session` after its path, its key kept. A member of the project or the team gets a feedback token of the smileyface api, which names the account in this project's feedback alone, for 30 days: never a session of smileyface, so whatever else runs in the app can do nothing else with it. Signed in, the feedback shows the account's picture and name with Sign out, keeps the token in its file in the local app data until it ends, then signs out, and the feedback goes as the account: its `userId` and `email`, and the token as `Authorization: Bearer`. The sign-in says when the account isn't one of the project's and after too many tries.
+- Texts: `Anonymous`, `SignIn`, `SignOut`, `SignInTitle`, `Email`, `SendCode`, `CodeSent`, `Code`, `NoAccount`, `WrongCode`, `NotMember`, `TooMany` and `SignInFailed`. `FeedbackAccounts` in Smileyface.Feedback.Core signs in, and `FeedbackSender.SendAsync` takes the feedback token.
+
 ## 0.3.1
 
 - The button that puts the smiley back is a badge at its bottom right, on either side of the window, over the smiley and moving with it, dragged too; it shows away from its corner only, as before. The intro says the arrow at its bottom right puts it back.

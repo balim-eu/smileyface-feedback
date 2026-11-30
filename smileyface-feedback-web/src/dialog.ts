@@ -30,6 +30,8 @@ export interface DialogOptions {
 	/** Where the app is in the window, which the screenshot zooms from and back into. */
 	origin: () => Rect;
 	texts: SmileyfaceFeedbackTexts;
+	/** Who sends it, above the message: the account signed in, else Anonymous. */
+	account: HTMLElement;
 	/** The language to dictate in, e.g. en-US. */
 	lang: string;
 	/** Sends the message and the screenshot with its lines as a PNG; whether it was sent. */
@@ -121,7 +123,7 @@ export class FeedbackDialog {
 		this.textarea.autocapitalize = 'sentences';
 		// The message fills the field; below it, inside, what went wrong or that it listens, and the microphone.
 		this.field.append(this.textarea, element('div', 'field-bar', this.note, this.mic));
-		this.composer.append(this.field);
+		this.composer.append(options.account, this.field);
 		this.body.append(column, this.composer);
 
 		const keys = element(
@@ -166,6 +168,11 @@ export class FeedbackDialog {
 		void this.transition(true).then(() => {
 			if (!this.closing) this.textarea.focus({ preventScroll: true });
 		});
+	}
+
+	/** Sizes the screenshot again, e.g. once what is above the message changed. */
+	relayout(): void {
+		this.layout();
 	}
 
 	/** Takes the dialog away at once, without a word. */
@@ -345,8 +352,9 @@ export class FeedbackDialog {
 		const width = Math.max(0, Math.min(room.width, (room.height * w) / h));
 		this.frame.style.width = `${width}px`;
 		this.frame.style.height = `${(width * h) / w}px`;
-		// Beside the screenshot, the message is as high as it, at least high enough for a few lines.
-		this.field.style.height = isWide ? `${Math.max(200, (width * h) / w)}px` : '';
+		// Beside the screenshot, the account and the message are as high as it, the message high enough for a few lines.
+		const account = this.options.account.offsetHeight + 12;
+		this.field.style.height = isWide ? `${Math.max(200, (width * h) / w - account)}px` : '';
 		this.paintInk();
 	};
 

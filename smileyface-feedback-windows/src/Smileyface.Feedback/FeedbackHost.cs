@@ -40,6 +40,7 @@ internal sealed partial class FeedbackHost : Grid
     private readonly Style _buttons = Buttons.Style();
     private readonly FeedbackSender _sender;
     private readonly FeedbackStore _store = FeedbackStore.ForApp();
+    private readonly FeedbackAccounts _accounts;
     private SmileyPlace _place;
     private FeedbackDialog? _dialog;
 
@@ -49,6 +50,7 @@ internal sealed partial class FeedbackHost : Grid
         _options = options;
         _place = _store.Position;
         _sender = new FeedbackSender(options.Url);
+        _accounts = new FeedbackAccounts(options.Url, _store);
         _smiley = new Smiley(options.Texts) { Window = this };
         _label = new Border
         {
@@ -293,7 +295,17 @@ internal sealed partial class FeedbackHost : Grid
             bitmap.PixelHeight,
             Palette,
             _options.Texts,
-            (message, png) => _sender.SendAsync(FeedbackReport.Now(message, _options.Stage, route, user), png));
+            new AccountPanel(_accounts, _options.EnableLogin, _options.Texts, Palette, _buttons),
+            async (message, png) =>
+            {
+                // The account signed in sends it, else the app's user.
+                var session = _options.EnableLogin ? _accounts.Current() : null;
+                var from = session is null ? user : new SmileyfaceFeedbackUser(session.Account.Id, session.Account.Email);
+                return await _sender.SendAsync(
+                    FeedbackReport.Now(message, _options.Stage, route, from),
+                    png,
+                    session?.Token);
+            });
         _dialog.Closed += () =>
         {
             Children.Remove(_dialog);

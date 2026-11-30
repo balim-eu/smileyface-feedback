@@ -30,6 +30,12 @@ export interface SmileyfaceFeedbackOptions {
      */
     intro?: boolean;
     /**
+     * Whether testers sign in with their account of smileyface, by a code that the smileyface api of the URL's origin
+     * emails: the dialog shows who sends the feedback, Sign in and Sign out, and the feedback goes with the account's
+     * access token. False unless given: it shows Anonymous.
+     */
+    enableLogin?: boolean;
+    /**
      * Takes the screenshot of the window: the page rendered from its DOM unless given, e.g. by a desktop app with a
      * screenshot of its own.
      */

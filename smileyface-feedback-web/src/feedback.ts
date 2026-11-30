@@ -1,3 +1,4 @@
+import { AccountPanel, currentSession } from './account';
 import { captureWindow, toBitmap, type Screenshot } from './capture';
 import { FeedbackDialog } from './dialog';
 import styles from './feedback.css?inline';
@@ -37,6 +38,12 @@ export interface SmileyfaceFeedbackOptions {
 	 * the tester ticks "Don't show again": unless false.
 	 */
 	intro?: boolean;
+	/**
+	 * Whether testers sign in with their account of smileyface, by a code that the smileyface api of the URL's origin
+	 * emails: the dialog shows who sends the feedback, Sign in and Sign out, and the feedback goes with the account's
+	 * access token. False unless given: it shows Anonymous.
+	 */
+	enableLogin?: boolean;
 	/**
 	 * Takes the screenshot of the window: the page rendered from its DOM unless given, e.g. by a desktop app with a
 	 * screenshot of its own.
@@ -119,14 +126,21 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 			}
 			// The page may make room for the dialog, e.g. the popup of an extension: smileyface-feedback[open].
 			host.toggleAttribute('open', true);
+			const loginEnabled = current.enableLogin === true;
+			const account = new AccountPanel(texts(), current.url, loginEnabled, () =>
+				requestAnimationFrame(() => dialog?.relayout())
+			);
 			dialog = new FeedbackDialog({
 				root,
 				screenshot,
 				origin: () => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }),
 				texts: texts(),
+				account: account.element,
 				lang: locale,
-				send: (message, png) =>
-					sendFeedback(
+				send: async (message, png) => {
+					// The account signed in sends it, else the app's user.
+					const session = loginEnabled ? currentSession() : null;
+					return sendFeedback(
 						current.url,
 						{
 							message,
@@ -137,11 +151,13 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 							osVersion: current.osVersion ?? '',
 							locale: locale.split(/[-_]/)[0]!.toLowerCase(),
 							route,
-							user,
+							user: session ? { id: session.account.id, email: session.account.email } : user,
 							sentAt: new Date()
 						},
-						png
-					),
+						png,
+						session?.token
+					);
+				},
 				onClosed: () => {
 					dialog = null;
 					host.toggleAttribute('open', false);

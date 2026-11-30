@@ -13,13 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:smileyface_feedback/smileyface_feedback.dart';
+import 'package:smileyface_feedback/src/account.dart';
 import 'package:smileyface_feedback/src/controls.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
 import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
 import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart';
 
-final _url = Uri.parse('https://api.example.com/v1/feedback');
+final _url = Uri.parse('https://api.example.com/v1/feedback?token=key');
 
 /// The app with the feedback, without its intro unless [intro]; the store
 /// loaded, so the smiley is there.
@@ -28,6 +29,7 @@ Future<void> _pumpApp(
   Stream<void> shakes, {
   Uri? url,
   bool intro = false,
+  bool enableLogin = false,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
@@ -41,6 +43,7 @@ Future<void> _pumpApp(
         url: url ?? _url,
         shakes: shakes,
         intro: intro,
+        enableLogin: enableLogin,
         route: () => '/collections/42',
         user: () => (id: 'user-1', email: 'tester@example.com'),
         child: child!,
@@ -433,6 +436,239 @@ void main() {
     expect(find.text('Rückmeldung'), findsOneWidget);
     expect(find.text('Abbrechen'), findsOneWidget);
   });
+  group('signing in', () {
+    const ada = {
+      'token': 'sff1.ada.signature',
+      'expiresAt': '2099-01-01T00:00:00.000Z',
+      'account': {
+        'id': 'ada-id',
+        'email': 'ada@example.com',
+        'name': 'Ada Lovelace',
+        'avatarUrl': null,
+      },
+    };
+
+    /// The smileyface api of the feedback url, which answers each path with
+    /// [answers], and takes the feedback with 201.
+    MockClient api(
+      List<http.Request> requests,
+      Map<String, http.Response Function()> answers,
+    ) => MockClient((request) async {
+      requests.add(request);
+      return answers[request.url.path]?.call() ?? http.Response('', 201);
+    });
+
+    Finder input() => find.descendant(
+      of: find.byType(FeedbackAccountPanel),
+      matching: find.byType(EditableText),
+    );
+
+    Future<void> tap(WidgetTester tester, String text, http.Client client) =>
+        tester.runAsync(
+          () => http.runWithClient(() async {
+            await tester.tap(find.text(text).last);
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }, () => client),
+        );
+
+    String field(http.Request request, String name) =>
+        RegExp('name="$name"\r\n\r\n([^\r]*)\r\n')
+            .firstMatch(latin1.decode(request.bodyBytes))!
+            .group(1)!;
+
+    testWidgets('shows Anonymous, without signing in unless enableLogin', (
+      tester,
+    ) async {
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await _shake(tester, shakes);
+
+      expect(find.text('Anonymous'), findsOneWidget);
+      expect(find.text('Sign in'), findsNothing);
+    });
+
+    testWidgets('signs in at the feedback url with the code that was '
+        'emailed, then sends as the account', (tester) async {
+      final requests = <http.Request>[];
+      final client = api(requests, {
+        '/v1/feedback/code': () => http.Response('', 204),
+        '/v1/feedback/session': () => http.Response(jsonEncode(ada), 200),
+      });
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, enableLogin: true);
+      await _shake(tester, shakes);
+
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in with your smileyface account'), findsOneWidget);
+      await tester.enterText(input(), 'ada@example.com');
+      await tester.pump();
+      await tap(tester, 'Send code', client);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the code we emailed you.'), findsOneWidget);
+      await tester.enterText(input(), '123456');
+      await tester.pump();
+      await tap(tester, 'Sign in', client);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ada Lovelace'), findsOneWidget);
+      expect(find.text('AL'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+      expect(
+        requests[0].url,
+        Uri.parse('https://api.example.com/v1/feedback/code?token=key'),
+      );
+      expect(jsonDecode(requests[0].body), {'email': 'ada@example.com'});
+      expect(
+        requests[1].url,
+        Uri.parse('https://api.example.com/v1/feedback/session?token=key'),
+      );
+      expect(jsonDecode(requests[1].body), {
+        'email': 'ada@example.com',
+        'code': '123456',
+      });
+
+      await _send(tester, client);
+      final feedback = requests[2];
+      expect(feedback.url, _url);
+      expect(feedback.headers['authorization'], 'Bearer sff1.ada.signature');
+      expect(field(feedback, 'userId'), 'ada-id');
+      expect(field(feedback, 'email'), 'ada@example.com');
+
+      // Signed in the next time too, until it signs out.
+      await _shake(tester, shakes);
+      expect(find.text('Ada Lovelace'), findsOneWidget);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Anonymous'), findsOneWidget);
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getString('smileyface-feedback.feedback-token'),
+        isNull,
+      );
+    });
+
+    testWidgets('says when no account has the email, and when the code is '
+        'wrong', (tester) async {
+      final requests = <http.Request>[];
+      var known = false;
+      final client = api(requests, {
+        '/v1/feedback/code': () => http.Response('', known ? 204 : 404),
+        '/v1/feedback/session': () => http.Response('', 401),
+      });
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, enableLogin: true);
+      await _shake(tester, shakes);
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.enterText(input(), 'nobody@example.com');
+      await tester.pump();
+      await tap(tester, 'Send code', client);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('There is no smileyface account with this email.'),
+        findsOneWidget,
+      );
+
+      known = true;
+      await tap(tester, 'Send code', client);
+      await tester.pumpAndSettle();
+      await tester.enterText(input(), '000000');
+      await tester.pump();
+      await tap(tester, 'Sign in', client);
+      await tester.pumpAndSettle();
+      expect(find.text('The code is wrong or has expired.'), findsOneWidget);
+    });
+
+    testWidgets("says when the account isn't the project's, and after too "
+        'many tries', (tester) async {
+      final requests = <http.Request>[];
+      var tooMany = true;
+      final client = api(requests, {
+        '/v1/feedback/code': () => http.Response('', tooMany ? 429 : 204),
+        '/v1/feedback/session': () =>
+            http.Response(jsonEncode({'error': 'not_member'}), 403),
+      });
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, enableLogin: true);
+      await _shake(tester, shakes);
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.enterText(input(), 'outsider@example.com');
+      await tester.pump();
+      await tap(tester, 'Send code', client);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Too many tries. Wait a few minutes, then try again.'),
+        findsOneWidget,
+      );
+
+      tooMany = false;
+      await tap(tester, 'Send code', client);
+      await tester.pumpAndSettle();
+      await tester.enterText(input(), '123456');
+      await tester.pump();
+      await tap(tester, 'Sign in', client);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          "This account isn't part of this project. Ask the team to add you.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('signs out when the token ended, and sends anonymously, '
+        'without renewing it', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'smileyface-feedback.feedback-token': jsonEncode({
+          ...ada,
+          'expiresAt': '2000-01-01T00:00:00.000Z',
+        }),
+      });
+      final requests = <http.Request>[];
+      final client = api(requests, {});
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, enableLogin: true);
+      await _shake(tester, shakes);
+      expect(find.text('Anonymous'), findsOneWidget);
+      await _send(tester, client);
+
+      expect(requests, hasLength(1));
+      expect(requests[0].headers, isNot(contains('authorization')));
+      expect(field(requests[0], 'userId'), 'user-1');
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getString('smileyface-feedback.feedback-token'),
+        isNull,
+      );
+    });
+
+    testWidgets('forgets a whole session of smileyface that a build before '
+        'kept', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'smileyface-feedback.account': jsonEncode({
+          'accessToken': 'access-1',
+          'refreshToken': 'refresh-1',
+          'expiresAt': '2099-01-01T00:00:00.000Z',
+          'account': ada['account'],
+        }),
+      });
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream, enableLogin: true);
+      await _shake(tester, shakes);
+      expect(find.text('Anonymous'), findsOneWidget);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.containsKey('smileyface-feedback.account'), isFalse);
+    });
+  });
+
   group('on desktops and the web', () {
     const desktops = TargetPlatformVariant({
       TargetPlatform.macOS,
@@ -651,9 +887,11 @@ void main() {
       await open(tester);
       final shot = tester.getRect(find.byType(FeedbackScreenshot));
       final composer = tester.getRect(find.byType(FeedbackComposer));
+      // Who sends it above the message, both as high as the screenshot.
+      final account = tester.getRect(find.byType(FeedbackAccountPanel));
       expect(composer.left, greaterThan(shot.right));
-      expect(composer.top, closeTo(shot.top, 1));
-      expect(composer.height, closeTo(shot.height, 1));
+      expect(account.top, closeTo(shot.top, 1));
+      expect(composer.bottom, closeTo(shot.bottom, 1));
     }, variant: desktops);
 
     testWidgets('the smiley is there without a store, after a moment, and '

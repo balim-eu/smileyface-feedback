@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Text;
@@ -195,4 +196,113 @@ public class FeedbackTests
         Assert.InRange(wide.ScreenshotWidth / wide.ScreenshotHeight, 1.59, 1.61);
         Assert.False(DialogLayout.Of(700, 900, 1.6).Wide);
     }
+
+    /// <summary>The smileyface api: the status and the JSON of each path, and the requests it was sent.</summary>
+    private sealed class AccountApi : HttpMessageHandler
+    {
+        public Dictionary<string, (HttpStatusCode Status, string Json)> Answers { get; } = [];
+
+        public List<(HttpRequestMessage Request, string Body)> Received { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            Received.Add((request, body));
+            var (status, json) = Answers.GetValueOrDefault(request.RequestUri!.AbsolutePath, (HttpStatusCode.Created, ""));
+            return new HttpResponseMessage(status) { Content = new StringContent(json) };
+        }
+    }
+
+    private static string SessionJson(string expiresAt, string token = "sff1.ada.signature") =>
+        $$$"""
+        {"token": "{{{token}}}", "expiresAt": "{{{expiresAt}}}",
+         "account": {"id": "ada-id", "email": "ada@example.com", "name": "Ada Lovelace", "avatarUrl": "http://x/a.png"}}
+        """;
+
+    [Fact]
+    public async Task SignsInAtTheFeedbackUrlWithTheCodeAndKeepsTheToken()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"smileyface-feedback-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new FeedbackStore(path);
+            var api = new AccountApi();
+            using var client = new HttpClient(api);
+            var accounts = new FeedbackAccounts(new Uri("https://api.example.com:8443/projects/x/feedback/?token=t"), store, client);
+            var cancellation = TestContext.Current.CancellationToken;
+            Assert.Equal(new Uri("https://api.example.com:8443/projects/x/feedback/code?token=t"), accounts.At("code"));
+            Assert.Null(new FeedbackAccounts(null, store, client).At("code"));
+
+            const string code = "/projects/x/feedback/code";
+            const string sessionPath = "/projects/x/feedback/session";
+            api.Answers[code] = (HttpStatusCode.NotFound, "");
+            Assert.Equal(SignInError.NoAccount, await accounts.SendCodeAsync("nobody@example.com", cancellation));
+            api.Answers[code] = (HttpStatusCode.TooManyRequests, "");
+            Assert.Equal(SignInError.TooMany, await accounts.SendCodeAsync("ada@example.com", cancellation));
+            api.Answers[code] = (HttpStatusCode.NoContent, "");
+            Assert.Null(await accounts.SendCodeAsync("ada@example.com", cancellation));
+            Assert.Equal("""{"email":"ada@example.com"}""", api.Received[^1].Body);
+            Assert.Equal("?token=t", api.Received[^1].Request.RequestUri!.Query);
+
+            api.Answers[sessionPath] = (HttpStatusCode.Unauthorized, "");
+            Assert.Equal(SignInError.WrongCode, (await accounts.SignInAsync("ada@example.com", "000000", cancellation)).Error);
+            api.Answers[sessionPath] = (HttpStatusCode.Forbidden, """{"error": "not_member"}""");
+            Assert.Equal(SignInError.NotMember, (await accounts.SignInAsync("ada@example.com", "123456", cancellation)).Error);
+            api.Answers[sessionPath] = (HttpStatusCode.Forbidden, """{"error": "forbidden"}""");
+            Assert.Equal(SignInError.Failed, (await accounts.SignInAsync("ada@example.com", "123456", cancellation)).Error);
+            Assert.Null(store.Account);
+
+            api.Answers[sessionPath] = (HttpStatusCode.OK, SessionJson("2099-01-01T00:00:00Z"));
+            var (session, _) = await accounts.SignInAsync("ada@example.com", "123456", cancellation);
+            Assert.Equal("sff1.ada.signature", session!.Token);
+            Assert.Equal("Ada Lovelace", session.Account.ShownName);
+            Assert.Equal("AL", session.Account.Initials);
+            Assert.Null(session.Account.AvatarUrl);
+            Assert.Equal(session, new FeedbackStore(path).Account);
+            Assert.Equal(session, accounts.Current());
+
+            // Ended: signed out, without asking the api.
+            var asked = api.Received.Count;
+            store.Account = session with { ExpiresAt = DateTimeOffset.Parse("2000-01-01T00:00:00Z", CultureInfo.InvariantCulture) };
+            Assert.Null(accounts.Current());
+            Assert.Null(store.Account);
+            Assert.Equal(asked, api.Received.Count);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ForgetsAWholeSessionOfSmileyfaceThatABuildBeforeKept()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"smileyface-feedback-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """
+                {"X": 1, "Y": 1, "IntroHidden": false, "Account": {"AccessToken": "access-1", "RefreshToken": "refresh-1",
+                 "ExpiresAt": "2099-01-01T00:00:00Z", "Account": {"Id": "ada-id", "Email": "ada@example.com"}}}
+                """);
+            Assert.Null(new FeedbackStore(path).Account);
+            Assert.DoesNotContain("refresh-1", File.ReadAllText(path), StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task SendsTheFeedbackWithTheTokenAsItsBearer()
+    {
+        var api = new AccountApi();
+        using var client = new HttpClient(api);
+        var sender = new FeedbackSender(new Uri("https://api.example.com/projects/x/feedback"), client);
+        Assert.True(await sender.SendAsync(_report, [], "sff1.ada.signature", TestContext.Current.CancellationToken));
+        Assert.Equal("Bearer sff1.ada.signature", api.Received.Single().Request.Headers.Authorization?.ToString());
+    }
 }
+

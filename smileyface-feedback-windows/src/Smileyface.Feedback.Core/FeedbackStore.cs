@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace Smileyface.Feedback;
 
 /// <summary>
-/// What the feedback keeps for the app in a file of its own: where the tester put the smiley and whether the intro is
-/// to show. Whatever goes wrong with the file, nothing is kept: the smiley starts in its corner and the intro shows as
-/// if for the first time.
+/// What the feedback keeps for the app in a file of its own: where the tester put the smiley, whether the intro is to
+/// show and the account signed in. Whatever goes wrong with the file, nothing is kept: the smiley starts in its corner,
+/// the intro shows as if for the first time and nobody stays signed in.
 /// </summary>
 /// <param name="path">The file, e.g. of <see cref="ForApp"/>.</param>
 public sealed class FeedbackStore(string path)
@@ -13,7 +13,7 @@ public sealed class FeedbackStore(string path)
     /// <summary>Whether the intro showed since the app started: it shows as the app opens, not with every window.</summary>
     private static bool _introShown;
 
-    private sealed record State(double X = 1, double Y = 1, bool IntroHidden = false);
+    private sealed record State(double X = 1, double Y = 1, bool IntroHidden = false, AccountSession? Account = null);
 
     /// <summary>The store of the app: its file in the local app data of the user, named after the app.</summary>
     public static FeedbackStore ForApp()
@@ -49,6 +49,23 @@ public sealed class FeedbackStore(string path)
 
     /// <summary>The tester ticked "Don't show again".</summary>
     public void HideIntro() => Write(Read() with { IntroHidden = true });
+
+    /// <summary>The account signed in, with <c>EnableLogin</c>; null to sign it out.</summary>
+    public AccountSession? Account
+    {
+        get
+        {
+            var account = Read().Account;
+            if (account is not null && string.IsNullOrEmpty(account.Token))
+            {
+                // A whole session of smileyface that a build of 0.4.0 before the feedback token kept: it goes.
+                Write(Read() with { Account = null });
+                return null;
+            }
+            return account;
+        }
+        set => Write(Read() with { Account = value });
+    }
 
     /// <summary>The intro as if the app just started, for tests.</summary>
     public static void ResetLaunch() => _introShown = false;

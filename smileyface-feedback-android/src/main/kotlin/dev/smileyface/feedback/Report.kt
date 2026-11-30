@@ -69,29 +69,34 @@ internal data class FeedbackReport(
 
 /** Posts feedback to [url] as multipart/form-data: the fields of the report and the screenshot as screenshot.png. */
 internal class FeedbackSender(private val url: String) {
-    /** Whether the URL took it: any 2xx; anything else, a redirect too, is not. */
-    suspend fun send(report: FeedbackReport, screenshot: ByteArray): Boolean = withContext(Dispatchers.IO) {
-        val boundary = "smileyface-feedback-${UUID.randomUUID()}"
-        val body = body(report.fields, screenshot, boundary)
-        try {
-            val connection = URL(url).openConnection() as HttpURLConnection
+    /**
+     * Whether the URL took it: any 2xx; anything else, a redirect too, is not. With the feedback [token] of the account
+     * signed in as its bearer.
+     */
+    suspend fun send(report: FeedbackReport, screenshot: ByteArray, token: String? = null): Boolean =
+        withContext(Dispatchers.IO) {
+            val boundary = "smileyface-feedback-${UUID.randomUUID()}"
+            val body = body(report.fields, screenshot, boundary)
             try {
-                connection.requestMethod = "POST"
-                connection.instanceFollowRedirects = false
-                connection.connectTimeout = 30_000
-                connection.readTimeout = 60_000
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(body.size)
-                connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-                connection.outputStream.use { it.write(body) }
-                connection.responseCode in 200..299
-            } finally {
-                connection.disconnect()
+                val connection = URL(url).openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "POST"
+                    connection.instanceFollowRedirects = false
+                    connection.connectTimeout = 30_000
+                    connection.readTimeout = 60_000
+                    connection.doOutput = true
+                    connection.setFixedLengthStreamingMode(body.size)
+                    connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                    token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+                    connection.outputStream.use { it.write(body) }
+                    connection.responseCode in 200..299
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: IOException) {
+                false
             }
-        } catch (_: IOException) {
-            false
         }
-    }
 
     companion object {
         fun body(fields: List<Pair<String, String>>, screenshot: ByteArray, boundary: String): ByteArray {

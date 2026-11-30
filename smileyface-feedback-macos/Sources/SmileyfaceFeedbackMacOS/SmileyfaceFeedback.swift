@@ -22,16 +22,24 @@ extension View {
     ///   - intro: Whether the intro shows beside the smiley as the app
     ///     opens, once each time it starts, until the tester ticks "Don't
     ///     show again".
+    ///   - enableLogin: Whether testers sign in with their account of
+    ///     smileyface, by a code that the smileyface api of the url's origin
+    ///     emails: the dialog shows who sends the feedback, Sign in and Sign
+    ///     out, and the feedback goes with the account's access token.
+    ///     Without, it shows Anonymous.
     public func smileyfaceFeedback(
         url: URL?,
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
         texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
-        intro: Bool = true
+        intro: Bool = true,
+        enableLogin: Bool = false
     ) -> some View {
         modifier(
-            FeedbackHost(url: url, stage: stage, route: route, user: user, texts: texts, intro: intro))
+            FeedbackHost(
+                url: url, stage: stage, route: route, user: user, texts: texts, intro: intro,
+                enableLogin: enableLogin))
     }
 }
 
@@ -43,6 +51,7 @@ struct FeedbackHost: ViewModifier {
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
     let texts: SmileyfaceFeedbackTexts
     let intro: Bool
+    let enableLogin: Bool
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,7 +74,9 @@ struct FeedbackHost: ViewModifier {
                         if let session {
                             FeedbackDialog(
                                 session: session, texts: texts, palette: palette, window: proxy.size,
-                                shown: shown, zoom: zoom, onClose: close, onSend: { send(session) })
+                                shown: shown, zoom: zoom,
+                                accounts: FeedbackAccounts(url: url), enableLogin: enableLogin,
+                                onClose: close, onSend: { send(session) })
                         } else if !hidden {
                             SmileyLayer(
                                 place: $place, size: proxy.size, palette: palette, texts: texts, onOpen: open)
@@ -111,10 +122,15 @@ struct FeedbackHost: ViewModifier {
             guard let screenshot = capture(window) else { return }
             let report = (stage: stage, route: route?() ?? "", user: user?())
             let sender = FeedbackSender(url: url)
+            let accounts = enableLogin ? FeedbackAccounts(url: url) : nil
             session = FeedbackSession(screenshot: screenshot) { message, png in
-                await sender.send(
-                    .now(message: message, stage: report.stage, route: report.route, user: report.user),
-                    screenshot: png)
+                // The account signed in sends it, else the app's user.
+                let account = accounts?.current()
+                let user =
+                    account.map { SmileyfaceFeedbackUser(id: $0.account.id, email: $0.account.email) } ?? report.user
+                return await sender.send(
+                    .now(message: message, stage: report.stage, route: report.route, user: user),
+                    screenshot: png, token: account?.token)
             }
             try? await Task.sleep(for: .milliseconds(16))
             withAnimation(animation) { shown = true }

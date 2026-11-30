@@ -464,6 +464,128 @@ textarea::selection {
 	color: var(--error);
 }
 
+/* Who sends it, above the message: the account signed in with its picture and name, else Anonymous; with
+   enableLogin Sign in and Sign out, and the sign-in in its place, the email, then the code. */
+.account {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.account-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 36px;
+}
+
+.avatar {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	overflow: hidden;
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--on-accent);
+	font: 700 12px/1 var(--font);
+}
+
+.avatar img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.avatar.anonymous {
+	background: var(--line);
+	color: var(--muted);
+}
+
+.avatar svg {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+}
+
+.account-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text);
+	font: 600 15px/1.35 var(--font);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.account-action {
+	padding: 6px 10px;
+	font-size: 14px;
+}
+
+.account-title {
+	margin: 0;
+	color: var(--text);
+	font: 600 14px/1.35 var(--font);
+}
+
+.account-input {
+	width: 100%;
+	margin: 0;
+	padding: 10px 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	outline: 0;
+	background: var(--background);
+	color: var(--text);
+	font: 400 16px/1.35 var(--font);
+	transition:
+		border-color 150ms,
+		box-shadow 150ms;
+}
+
+.account-input:focus {
+	border-color: var(--focus);
+	box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.account-input::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
+
+.account-buttons {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 4px;
+}
+
+.account-buttons .text-button {
+	padding: 8px 12px;
+	font-size: 14px;
+}
+
+.account-go {
+	padding: 8px 16px;
+	border-radius: 999px;
+	background: var(--text);
+	color: var(--background);
+	font: 600 14px/1.35 var(--font);
+}
+
+.account-go:disabled {
+	opacity: 0.45;
+}
+
 .mic {
 	display: grid;
 	flex: none;

@@ -70,6 +70,34 @@ private class Server(private val status: Int) : AutoCloseable {
     override fun close() = server.stop(0)
 }
 
+/** The smileyface api on this machine: the status and the JSON of each path, and the requests it was sent. */
+private class AccountServer(private val answers: MutableMap<String, Pair<Int, String>>) : AutoCloseable {
+    val requests = CopyOnWriteArrayList<Triple<String, String?, String>>()
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        createContext("/") { exchange ->
+            val path = exchange.requestURI.path
+            requests += Triple(
+                exchange.requestURI.toString(),
+                exchange.requestHeaders.getFirst("Authorization"),
+                exchange.requestBody.readBytes().toString(Charsets.ISO_8859_1),
+            )
+            val (status, json) = answers[path] ?: (201 to "")
+            val bytes = json.toByteArray()
+            exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+            if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+            exchange.close()
+        }
+        start()
+    }
+    val url = "http://127.0.0.1:${server.address.port}/projects/x/feedback?token=t"
+
+    override fun close() = server.stop(0)
+}
+
+private fun sessionJson(expiresAt: String, token: String = "sff1.ada.signature") =
+    """{"token": "$token", "expiresAt": "$expiresAt",
+       "account": {"id": "ada-id", "email": "ada@example.com", "name": "Ada Lovelace", "avatarUrl": null}}"""
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FeedbackTest {
@@ -79,6 +107,13 @@ class FeedbackTest {
     @Before
     fun freshLaunch() {
         FeedbackStore.resetLaunch()
+    }
+
+    private val store get() = FeedbackStore(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+
+    @Before
+    fun signedOut() {
+        store.account = null
     }
 
     /** Shakes once the app is drawn, which a test does only when asked, so there is a screenshot. */
@@ -264,5 +299,119 @@ class FeedbackTest {
             SmileyfaceFeedback(url = "", intro = false) { Box(Modifier.fillMaxSize()) }
         }
         compose.onNodeWithText("Shake it").assertDoesNotExist()
+    }
+
+    @Test
+    fun readsTheSessionOfTheApiAndSignsInAtTheFeedbackUrl() {
+        val session = AccountSession.fromJson(sessionJson("2099-01-01T00:00:00Z"))!!
+        assertEquals("Ada Lovelace", session.account.shownName)
+        assertEquals("sff1.ada.signature", session.token)
+        assertEquals(session, AccountSession.fromJson(session.toJson()))
+        assertEquals(null, AccountSession.fromJson("{}"))
+        val former = """{"accessToken": "a", "refreshToken": "r", "expiresAt": "2099-01-01T00:00:00Z",
+            "account": {"id": "ada-id", "email": "ada@example.com"}}"""
+        assertEquals(null, AccountSession.fromJson(former))
+        assertEquals("AL", initialsOf("Ada Lovelace"))
+        assertEquals("ada@example.com", SmileyfaceAccount("id", "ada@example.com").shownName)
+        assertEquals(
+            "https://api.example.com:8443/projects/x/feedback/code?token=t",
+            FeedbackAccounts("https://api.example.com:8443/projects/x/feedback/?token=t", store).at("code"),
+        )
+        assertEquals(null, FeedbackAccounts("", store).at("code"))
+    }
+
+    @Test
+    fun signsInWithTheCodeAndKeepsTheToken() = runBlocking {
+        val code = "/projects/x/feedback/code"
+        val session = "/projects/x/feedback/session"
+        val answers = mutableMapOf(code to (404 to ""))
+        AccountServer(answers).use { server ->
+            val accounts = FeedbackAccounts(server.url, store)
+            assertEquals(SignInError.NoAccount, accounts.sendCode("nobody@example.com"))
+            answers[code] = 429 to ""
+            assertEquals(SignInError.TooMany, accounts.sendCode("ada@example.com"))
+            answers[code] = 204 to ""
+            assertEquals(null, accounts.sendCode("ada@example.com"))
+            assertEquals(
+                "$code?token=t" to """{"email":"ada@example.com"}""",
+                server.requests.last().let { it.first to it.third },
+            )
+
+            answers[session] = 401 to ""
+            val wrong = accounts.signIn("ada@example.com", "000000").exceptionOrNull() as SignInFailure
+            assertEquals(SignInError.WrongCode, wrong.error)
+            answers[session] = 403 to """{"error": "not_member"}"""
+            val outsider = accounts.signIn("ada@example.com", "123456").exceptionOrNull() as SignInFailure
+            assertEquals(SignInError.NotMember, outsider.error)
+            answers[session] = 200 to sessionJson("2099-01-01T00:00:00Z")
+            val signedIn = accounts.signIn("ada@example.com", "123456").getOrThrow()
+            assertEquals("$session?token=t", server.requests.last().first)
+            assertEquals(signedIn, store.account)
+            assertEquals(signedIn, accounts.current())
+
+            // Ended: signed out, without asking the api.
+            val asked = server.requests.size
+            store.account = signedIn.copy(expiresAt = Instant.parse("2000-01-01T00:00:00Z"))
+            assertEquals(null, accounts.current())
+            assertEquals(null, store.account)
+            assertEquals(asked, server.requests.size)
+        }
+    }
+
+    @Test
+    fun forgetsAWholeSessionOfSmileyfaceThatABuildBeforeKept() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val preferences = context.getSharedPreferences("smileyface-feedback", android.content.Context.MODE_PRIVATE)
+        preferences.edit().putString("account", """{"accessToken": "a", "refreshToken": "r"}""").commit()
+        assertEquals(null, store.account)
+        assertEquals(false, preferences.contains("account"))
+    }
+
+    @Test
+    fun sendsTheFeedbackWithTheTokenAsItsBearer() = runBlocking {
+        AccountServer(mutableMapOf()).use { server ->
+            assertTrue(FeedbackSender(server.url).send(report, ByteArray(0), token = "sff1.ada.signature"))
+            assertEquals("Bearer sff1.ada.signature", server.requests.single().second)
+        }
+    }
+
+    @Test
+    fun showsAnonymousWithoutSigningInUnlessEnableLogin() {
+        val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        compose.setContent {
+            SmileyfaceFeedback(url = "", shakes = shakes, intro = false) { Box(Modifier.fillMaxSize()) }
+        }
+        shake(shakes)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Anonymous")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun signsInOnThePageAndShowsTheAccount() {
+        val answers = mutableMapOf(
+            "/projects/x/feedback/code" to (204 to ""),
+            "/projects/x/feedback/session" to (200 to sessionJson("2099-01-01T00:00:00Z")),
+        )
+        AccountServer(answers).use { server ->
+            val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+            compose.setContent {
+                SmileyfaceFeedback(url = server.url, shakes = shakes, intro = false, enableLogin = true) {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+            shake(shakes)
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Sign in")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Sign in").performClick()
+            compose.onNodeWithContentDescription("Email").performTextInput("ada@example.com")
+            compose.onNodeWithText("Send code").performClick()
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasText("Enter the code we emailed you.")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Code").performTextInput("123456")
+            compose.onNodeWithText("Sign in").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Ada Lovelace")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Sign out").assertIsDisplayed()
+            assertEquals("ada-id", store.account?.account?.id)
+        }
     }
 }
