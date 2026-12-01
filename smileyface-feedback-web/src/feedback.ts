@@ -7,7 +7,7 @@ import { Intro } from './intro';
 import { sendFeedback, type SmileyfaceFeedbackUser } from './report';
 import { Smiley } from './smiley';
 import { hideIntro, introDue, markIntroShown } from './store';
-import { englishTexts, type SmileyfaceFeedbackTexts } from './texts';
+import { textsForLanguage, type SmileyfaceFeedbackTexts } from './texts';
 
 /** A value, or a function that gives it when the tester opens the feedback. */
 export type Current<T> = T | (() => T);
@@ -31,7 +31,10 @@ export interface SmileyfaceFeedbackOptions {
 	platform?: string;
 	/** The version of the operating system, empty unless given, e.g. by a desktop app. */
 	osVersion?: string;
-	/** What the feedback says, English for what is not given. */
+	/**
+	 * What the feedback says: the texts built in for the language of [locale], English, German or Turkish, and over
+	 * them what is given.
+	 */
 	texts?: Partial<SmileyfaceFeedbackTexts>;
 	/**
 	 * Whether the intro shows as the page opens, a dialog in the middle of the window, once a session of the tab until
@@ -69,7 +72,12 @@ export interface SmileyfaceFeedback {
  */
 export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFeedback {
 	let current = options;
-	const texts = (): SmileyfaceFeedbackTexts => ({ ...englishTexts, ...current.texts });
+	const locale = (): string =>
+		valueOf(current.locale) || document.documentElement.lang || navigator.language || 'en';
+	const texts = (): SmileyfaceFeedbackTexts => ({
+		...textsForLanguage(locale()),
+		...current.texts
+	});
 
 	// The smiley and the dialog live in a shadow root of their own: the page's styles stay out, theirs stay in.
 	const host = document.createElement('smileyface-feedback');
@@ -104,6 +112,15 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 		});
 	}
 
+	// The page or the browser changes its language: the smiley and the intro take it on.
+	const retext = () => {
+		smiley.setTexts(texts());
+		intro?.setTexts(texts());
+	};
+	const langs = new MutationObserver(retext);
+	langs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+	window.addEventListener('languagechange', retext);
+
 	async function open(): Promise<void> {
 		if (opening || dialog || !attached) return;
 		opening = true;
@@ -115,8 +132,7 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 			await new Promise(requestAnimationFrame);
 			const route = valueOf(current.route) ?? window.location.pathname;
 			const user = valueOf(current.user);
-			const locale =
-				valueOf(current.locale) || document.documentElement.lang || navigator.language || 'en';
+			const language = locale();
 			const screenshot = current.capture
 				? await toBitmap(await current.capture())
 				: await captureWindow(host);
@@ -136,7 +152,7 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 				origin: () => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }),
 				texts: texts(),
 				account: account.element,
-				lang: locale,
+				lang: language,
 				send: async (message, png) => {
 					// The account signed in sends it, else the app's user.
 					const session = loginEnabled ? currentSession() : null;
@@ -149,7 +165,7 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 							stage: current.stage ?? 'staging',
 							platform: current.platform ?? 'web',
 							osVersion: current.osVersion ?? '',
-							locale: locale.split(/[-_]/)[0]!.toLowerCase(),
+							locale: language.split(/[-_]/)[0]!.toLowerCase(),
 							route,
 							user: session ? { id: session.account.id, email: session.account.email } : user,
 							sentAt: new Date()
@@ -178,12 +194,13 @@ export function attachFeedback(options: SmileyfaceFeedbackOptions): SmileyfaceFe
 		open,
 		update(changes) {
 			current = { ...current, ...changes };
-			smiley.setTexts(texts());
-			intro?.setTexts(texts());
+			retext();
 		},
 		detach() {
 			if (!attached) return;
 			attached = false;
+			langs.disconnect();
+			window.removeEventListener('languagechange', retext);
 			intro?.close();
 			dialog?.dispose();
 			smiley.destroy();

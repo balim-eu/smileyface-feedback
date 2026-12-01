@@ -40,6 +40,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private val report = FeedbackReport(
@@ -413,5 +414,68 @@ class FeedbackTest {
             compose.onNodeWithText("Sign out").assertIsDisplayed()
             assertEquals("ada-id", store.account?.account?.id)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "de-rAT")
+    fun speaksTheLanguageOfTheApp() {
+        compose.setContent { SmileyfaceFeedback(url = "") { Box(Modifier.fillMaxSize()) } }
+        compose.onNodeWithText("Einfach schütteln").assertIsDisplayed()
+        compose.onNodeWithText(SmileyfaceFeedbackTexts.German.shakeBody).assertIsDisplayed()
+        compose.onNodeWithText("Verstanden").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR")
+    fun speaksTurkishInTurkish() {
+        compose.setContent { SmileyfaceFeedback(url = "") { Box(Modifier.fillMaxSize()) } }
+        compose.onNodeWithText("Salla").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun theTextsOfTheAppWin() {
+        compose.setContent {
+            SmileyfaceFeedback(url = "", texts = SmileyfaceFeedbackTexts(shakeTitle = "Schüttle es")) {
+                Box(Modifier.fillMaxSize())
+            }
+        }
+        compose.onNodeWithText("Schüttle es").assertIsDisplayed()
+        compose.onNodeWithText("Got it").assertIsDisplayed()
+    }
+
+    @Test
+    fun hasEveryTextInEnglishGermanAndTurkish() {
+        assertEquals(SmileyfaceFeedbackTexts.German, SmileyfaceFeedbackTexts.forLanguage("de-AT"))
+        assertEquals(SmileyfaceFeedbackTexts.Turkish, SmileyfaceFeedbackTexts.forLanguage("tr_TR"))
+        assertEquals(SmileyfaceFeedbackTexts.English, SmileyfaceFeedbackTexts.forLanguage("fr"))
+        assertEquals(
+            "Shake your device to share feedback with your team, directly on smileyface.dev.",
+            SmileyfaceFeedbackTexts.English.shakeBody,
+        )
+        val texts =
+            listOf(SmileyfaceFeedbackTexts.English, SmileyfaceFeedbackTexts.German, SmileyfaceFeedbackTexts.Turkish)
+        for (set in texts) {
+            for (field in SmileyfaceFeedbackTexts::class.java.declaredFields.filter { it.type == String::class.java }) {
+                field.isAccessible = true
+                assertTrue(field.name, (field.get(set) as String).isNotBlank())
+            }
+        }
+    }
+
+    @Test
+    fun hasTheColorsOfSmileyfaceLightAndDark() {
+        val light = Palette.Light
+        val dark = Palette.Dark
+        assertEquals(
+            listOf(0xFFFBFAF6, 0xFFFFFFFF, 0xFF141414, 0xFF5C5C62, 0xFFE4DFD2).map { ComposeColor(it) },
+            listOf(light.background, light.surface, light.text, light.muted, light.line),
+        )
+        assertEquals(
+            listOf(0xFF0A0A0B, 0xFF111113, 0xFFEDEDEF, 0xFFA1A1A6, 0xFF232326).map { ComposeColor(it) },
+            listOf(dark.background, dark.surface, dark.text, dark.muted, dark.line),
+        )
+        assertEquals(ComposeColor(0xFFFFC93C), light.accent)
+        assertEquals(ComposeColor(0xFFFFC93C), dark.accent)
     }
 }

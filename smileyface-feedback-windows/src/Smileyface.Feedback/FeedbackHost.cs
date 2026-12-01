@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -19,6 +20,7 @@ internal sealed partial class FeedbackHost : Grid
 {
     private readonly FrameworkElement _content;
     private readonly SmileyfaceFeedbackOptions _options;
+    private readonly SmileyfaceFeedbackTexts _texts;
     private readonly Canvas _overlay = new();
     private readonly Smiley _smiley;
     private readonly Border _label;
@@ -48,10 +50,12 @@ internal sealed partial class FeedbackHost : Grid
     {
         _content = content;
         _options = options;
+        // The app's texts, else the ones of its language.
+        _texts = options.Texts ?? SmileyfaceFeedbackTexts.ForLanguage(CultureInfo.CurrentUICulture.Name);
         _place = _store.Position;
         _sender = new FeedbackSender(options.Url);
         _accounts = new FeedbackAccounts(options.Url, _store);
-        _smiley = new Smiley(options.Texts) { Window = this };
+        _smiley = new Smiley(_texts) { Window = this };
         _label = new Border
         {
             CornerRadius = new CornerRadius(999),
@@ -60,7 +64,7 @@ internal sealed partial class FeedbackHost : Grid
             IsHitTestVisible = false,
             Child = new TextBlock
             {
-                Text = options.Texts.Title,
+                Text = _texts.Title,
                 FontFamily = Fonts.Text,
                 FontSize = 13,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
@@ -71,11 +75,11 @@ internal sealed partial class FeedbackHost : Grid
             typeof(Geometry), "M4,4 L11,11 M11,5.5 L11,11 L5.5,11 M14,2 L14,14 L2,14");
         _resetIcon.StrokeStartLineCap = _resetIcon.StrokeEndLineCap = PenLineCap.Round;
         _resetIcon.StrokeLineJoin = PenLineJoin.Round;
-        _reset = Buttons.Make(_buttons, _resetIcon, options.Texts.Reset);
+        _reset = Buttons.Make(_buttons, _resetIcon, _texts.Reset);
         _reset.Width = _reset.Height = SmileyPlace.ResetSize;
         _reset.CornerRadius = new CornerRadius(SmileyPlace.ResetSize / 2);
         _reset.BorderThickness = new Thickness(1);
-        ToolTipService.SetToolTip(_reset, options.Texts.Reset);
+        ToolTipService.SetToolTip(_reset, _texts.Reset);
         _reset.Click += (_, _) =>
         {
             _place = SmileyPlace.Corner;
@@ -84,7 +88,7 @@ internal sealed partial class FeedbackHost : Grid
             _smiley.Focus(FocusState.Programmatic);
         };
 
-        _gotIt = Buttons.Make(_buttons, options.Texts.GotIt);
+        _gotIt = Buttons.Make(_buttons, _texts.GotIt);
         _gotIt.BorderThickness = new Thickness(2);
         _gotIt.CornerRadius = new CornerRadius(999);
         _gotIt.Padding = new Thickness(16, 7, 16, 7);
@@ -94,7 +98,7 @@ internal sealed partial class FeedbackHost : Grid
         _gotIt.Click += (_, _) => CloseIntro();
         _dontShowAgain.Content = new TextBlock
         {
-            Text = options.Texts.DontShowAgain,
+            Text = _texts.DontShowAgain,
             FontFamily = Fonts.Text,
             FontSize = 13,
             FontWeight = FontWeights.Medium,
@@ -108,14 +112,14 @@ internal sealed partial class FeedbackHost : Grid
         var text = new StackPanel { Spacing = 6 };
         text.Children.Add(new TextBlock
         {
-            Text = options.Texts.SmileyTitle,
+            Text = _texts.SmileyTitle,
             FontFamily = Fonts.Heading,
             FontSize = 17,
             FontWeight = FontWeights.Bold,
         });
         text.Children.Add(new TextBlock
         {
-            Text = options.Texts.SmileyBody,
+            Text = _texts.SmileyBody,
             FontFamily = Fonts.Text,
             FontSize = 14,
             LineHeight = 20,
@@ -195,7 +199,7 @@ internal sealed partial class FeedbackHost : Grid
         ((TextBlock)text.Children[1]).Foreground = Palette.Brush(palette.Muted);
         ((TextBlock)_dontShowAgain.Content).Foreground = Palette.Brush(palette.Muted);
         _gotIt.Background = Palette.Brush(Palette.Accent);
-        _gotIt.Foreground = Palette.Brush(Palette.OnAccent);
+        _gotIt.Foreground = Palette.Brush(palette.OnAccentText);
         _gotIt.BorderBrush = Palette.Brush(palette.Dark ? Palette.Accent : palette.Text);
     }
 
@@ -294,8 +298,8 @@ internal sealed partial class FeedbackHost : Grid
             bitmap.PixelWidth,
             bitmap.PixelHeight,
             Palette,
-            _options.Texts,
-            new AccountPanel(_accounts, _options.EnableLogin, _options.Texts, Palette, _buttons),
+            _texts,
+            new AccountPanel(_accounts, _options.EnableLogin, _texts, Palette, _buttons),
             async (message, png) =>
             {
                 // The account signed in sends it, else the app's user.

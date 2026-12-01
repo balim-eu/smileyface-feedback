@@ -304,5 +304,27 @@ public class FeedbackTests
         Assert.True(await sender.SendAsync(_report, [], "sff1.ada.signature", TestContext.Current.CancellationToken));
         Assert.Equal("Bearer sff1.ada.signature", api.Received.Single().Request.Headers.Authorization?.ToString());
     }
-}
 
+    [Fact]
+    public void TheTextsAreTheOnesOfTheLanguageBuiltIn()
+    {
+        Assert.Same(SmileyfaceFeedbackTexts.German, SmileyfaceFeedbackTexts.ForLanguage("de-AT"));
+        Assert.Same(SmileyfaceFeedbackTexts.Turkish, SmileyfaceFeedbackTexts.ForLanguage("tr_TR"));
+        Assert.Same(SmileyfaceFeedbackTexts.English, SmileyfaceFeedbackTexts.ForLanguage("fr-FR"));
+        Assert.Equal(new SmileyfaceFeedbackTexts(), SmileyfaceFeedbackTexts.English);
+        Assert.Equal(
+            "Click the smiley to share feedback with your team, directly on smileyface.dev.",
+            SmileyfaceFeedbackTexts.English.SmileyBody);
+        foreach (var texts in new[]
+                 {
+                     SmileyfaceFeedbackTexts.English, SmileyfaceFeedbackTexts.German, SmileyfaceFeedbackTexts.Turkish,
+                 })
+        {
+            foreach (var property in typeof(SmileyfaceFeedbackTexts).GetProperties()
+                         .Where(property => property.PropertyType == typeof(string)))
+            {
+                Assert.False(string.IsNullOrWhiteSpace((string?)property.GetValue(texts)), property.Name);
+            }
+        }
+    }
+}

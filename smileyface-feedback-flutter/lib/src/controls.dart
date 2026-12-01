@@ -540,7 +540,7 @@ class FeedbackMicButton extends StatelessWidget {
                 size: const Size.square(20),
                 painter: _MicPainter(
                   color: listening
-                      ? const Color(0xFFFFFFFF)
+                      ? palette.onError
                       : palette.text.withValues(
                           alpha: onTap == null ? 0.35 : 1,
                         ),
@@ -675,9 +675,7 @@ class _FeedbackSendButtonState extends State<FeedbackSendButton> {
     final palette = FeedbackPalette.of(context);
     final onPressed = widget.onPressed;
     final enabled = onPressed != null;
-    final color = _pressed && enabled
-        ? Color.lerp(palette.accent, const Color(0xFFFFFFFF), 0.25)!
-        : palette.accent;
+    final color = _pressed && enabled ? palette.accentPressed : palette.accent;
 
     return Semantics(
       button: true,

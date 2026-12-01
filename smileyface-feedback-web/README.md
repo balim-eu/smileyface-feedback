@@ -9,16 +9,27 @@ with Enter sends. It works in browsers on desktops and phones, in Electron,
 in the webviews of Tauri and Dioxus and in the pages of browser extensions.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
-says what the smiley does, with "Don't show again" and Got it: once each time
-the app starts, on the web once a session of the tab, until the tester ticks it.
+says what the smiley does, "Click the smiley to share feedback with your team,
+directly on smileyface.dev.", with "Don't show again" and Got it: once each
+time the app starts, on the web once a session of the tab, until the tester
+ticks it.
 Where the tester drags the smiley stays for the next time; away from its corner,
-a badge at its bottom right puts it back. Beside the screenshot the message is as high as
-it, with the microphone and what went wrong or that it listens at its foot.
+a badge at its bottom right puts it back. Beside the screenshot the message is
+as high as it, with the microphone and what went wrong or that it listens at
+its foot.
 
-It looks like smileyface.dev, apart from the page's look: ink, cream and
-yellow, Bricolage Grotesque and Figtree, which the package brings with their
-licenses in `fonts/`, in light and dark mode after the system. It lives in a
-shadow root of its own, so the page's styles stay out and its own stay in.
+It looks like smileyface, apart from the page's look, in light and dark mode
+as the device is: light is ink #141414 on cream #FBFAF6 with white cards and
+line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326,
+the yellow #FFC93C of the smiley in both, with Bricolage Grotesque and
+Figtree, which the package brings with their licenses in `fonts/`. It lives in
+a shadow root of its own, so the page's styles stay out and its own stay in.
+
+It speaks the page's language, the `lang` of `<html>`, else the browser's:
+English, German and Turkish are built in, `englishTexts`, `germanTexts` and
+`turkishTexts`, and `textsForLanguage('de-AT')` gives the one of a language,
+English for any other. When the page changes its `lang`, the smiley and the
+intro change with it.
 
 ## Use
 
@@ -28,7 +39,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.4.0"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.5.0"
 }
 ```
 
@@ -59,21 +70,21 @@ if (import.meta.env.STAGE !== 'production') {
 }
 ```
 
-| Option        | Default                                                                    |
-| ------------- | -------------------------------------------------------------------------- |
-| `url`         | required: where the feedback is posted                                     |
-| `stage`       | `staging`                                                                  |
-| `appVersion`  | empty                                                                      |
-| `buildNumber` | empty                                                                      |
-| `route`       | the page's path: a value or a function, e.g. the route of the app's router |
-| `user`        | none: `{ id, email }` of the signed-in user, or a function that gives it   |
-| `locale`      | the `lang` of `<html>`, else the browser's: the language to dictate in     |
-| `platform`    | `web`, e.g. `macos` in a desktop app                                       |
-| `osVersion`   | empty                                                                      |
-| `texts`       | English: `{ title: …, send: … }` to translate                              |
-| `intro`       | true: the intro as the page opens; false leaves it out                     |
-| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface   |
-| `capture`     | the page drawn from its DOM: the app's own screenshot, e.g. Electron's     |
+| Option        | Default                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `url`         | required: where the feedback is posted                                                  |
+| `stage`       | `staging`                                                                               |
+| `appVersion`  | empty                                                                                   |
+| `buildNumber` | empty                                                                                   |
+| `route`       | the page's path: a value or a function, e.g. the route of the app's router              |
+| `user`        | none: `{ id, email }` of the signed-in user, or a function that gives it                |
+| `locale`      | the `lang` of `<html>`, else the browser's: the language of the texts and to dictate in |
+| `platform`    | `web`, e.g. `macos` in a desktop app                                                    |
+| `osVersion`   | empty                                                                                   |
+| `texts`       | the built-in texts of the language: `{ title: …, send: … }` goes over them              |
+| `intro`       | true: the intro as the page opens; false leaves it out                                  |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface                |
+| `capture`     | the page drawn from its DOM: the app's own screenshot, e.g. Electron's                  |
 
 `attachFeedback` gives `open()`, which opens the feedback as a click on the
 smiley does, `update(options)`, e.g. for the route of an app whose page's path

@@ -33,7 +33,7 @@ pub struct SmileyfaceFeedbackUser {
     pub email: Option<String>,
 }
 
-/// What the feedback says, English unless given.
+/// What the feedback says: [`SmileyfaceFeedbackTexts::english`], `german`, `turkish` or one of the app's own.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SmileyfaceFeedbackTexts {
@@ -104,7 +104,16 @@ pub struct SmileyfaceFeedbackTexts {
 }
 
 impl Default for SmileyfaceFeedbackTexts {
+    /// English.
     fn default() -> Self {
+        Self::english()
+    }
+}
+
+impl SmileyfaceFeedbackTexts {
+    /// English, the texts of every language but German and Turkish.
+    #[must_use]
+    pub fn english() -> Self {
         Self {
             title: "Feedback".into(),
             cancel: "Cancel".into(),
@@ -122,9 +131,9 @@ impl Default for SmileyfaceFeedbackTexts {
             close: "Close".into(),
             reset: "Back to the corner".into(),
             smiley_title: "Feedback, one click away".into(),
-            smiley_body: "Click the smiley on any page to tell us what should be different: draw on a screenshot, \
-                          then write or say it. Drag it anywhere; the arrow at its bottom right puts it back."
-                .into(),
+            smiley_body:
+                "Click the smiley to share feedback with your team, directly on smileyface.dev."
+                    .into(),
             dont_show_again: "Don't show again".into(),
             got_it: "Got it".into(),
             anonymous: "Anonymous".into(),
@@ -142,6 +151,97 @@ impl Default for SmileyfaceFeedbackTexts {
             sign_in_failed: "Signing in failed. Try again.".into(),
         }
     }
+
+    /// German, smileyface's informal du.
+    #[must_use]
+    pub fn german() -> Self {
+        Self {
+            title: "Feedback".into(),
+            cancel: "Abbrechen".into(),
+            send: "Senden".into(),
+            sending: "Wird gesendet…".into(),
+            message: "Was soll anders sein?".into(),
+            hint: "Zeichne auf den Screenshot".into(),
+            undo: "Rückgängig".into(),
+            dictate: "Diktieren".into(),
+            stop_dictating: "Diktat beenden".into(),
+            listening: "Hört zu…".into(),
+            speech_unavailable: "Spracherkennung ist nicht verfügbar.".into(),
+            failed: "Es konnte nicht gesendet werden. Versuch es noch mal.".into(),
+            open: "Feedback senden".into(),
+            close: "Schließen".into(),
+            reset: "Zurück in die Ecke".into(),
+            smiley_title: "Feedback mit einem Klick".into(),
+            smiley_body: "Klick auf den Smiley und teile Feedback mit deinem Team, direkt auf smileyface.dev.".into(),
+            dont_show_again: "Nicht mehr anzeigen".into(),
+            got_it: "Verstanden".into(),
+            anonymous: "Anonym".into(),
+            sign_in: "Anmelden".into(),
+            sign_out: "Abmelden".into(),
+            sign_in_title: "Mit deinem smileyface-Konto anmelden".into(),
+            email: "E-Mail".into(),
+            send_code: "Code senden".into(),
+            code_sent: "Gib den Code ein, den wir dir gemailt haben.".into(),
+            code: "Code".into(),
+            no_account: "Zu dieser E-Mail gibt es kein smileyface-Konto.".into(),
+            wrong_code: "Der Code ist falsch oder abgelaufen.".into(),
+            not_member: "Dieses Konto gehört nicht zu diesem Projekt. Bitte das Team, dich hinzuzufügen.".into(),
+            too_many: "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.".into(),
+            sign_in_failed: "Die Anmeldung hat nicht geklappt. Versuch es noch einmal.".into(),
+        }
+    }
+
+    /// Turkish, smileyface's informal sen.
+    #[must_use]
+    pub fn turkish() -> Self {
+        Self {
+            title: "Geri bildirim".into(),
+            cancel: "İptal".into(),
+            send: "Gönder".into(),
+            sending: "Gönderiliyor…".into(),
+            message: "Ne farklı olmalı?".into(),
+            hint: "Ekran görüntüsünün üzerine çiz".into(),
+            undo: "Geri al".into(),
+            dictate: "Dikte et".into(),
+            stop_dictating: "Dikteyi durdur".into(),
+            listening: "Dinleniyor…".into(),
+            speech_unavailable: "Konuşma tanıma kullanılamıyor.".into(),
+            failed: "Gönderilemedi. Tekrar dene.".into(),
+            open: "Geri bildirim gönder".into(),
+            close: "Kapat".into(),
+            reset: "Köşeye geri".into(),
+            smiley_title: "Tek tıkla geri bildirim".into(),
+            smiley_body:
+                "Gülen yüze tıkla, geri bildirimini doğrudan smileyface.dev'de ekibinle paylaş."
+                    .into(),
+            dont_show_again: "Bir daha gösterme".into(),
+            got_it: "Anladım".into(),
+            anonymous: "Anonim".into(),
+            sign_in: "Giriş yap".into(),
+            sign_out: "Çıkış yap".into(),
+            sign_in_title: "smileyface hesabınla giriş yap".into(),
+            email: "E-posta".into(),
+            send_code: "Kod gönder".into(),
+            code_sent: "Sana e-postayla gönderdiğimiz kodu gir.".into(),
+            code: "Kod".into(),
+            no_account: "Bu e-postayla bir smileyface hesabı yok.".into(),
+            wrong_code: "Kod yanlış ya da süresi dolmuş.".into(),
+            not_member: "Bu hesap bu projeye dahil değil. Ekibe seni eklemesini söyle.".into(),
+            too_many: "Çok fazla deneme. Birkaç dakika bekle, sonra tekrar dene.".into(),
+            sign_in_failed: "Giriş yapılamadı. Tekrar dene.".into(),
+        }
+    }
+
+    /// The texts built in for a language, e.g. `de-AT` or `tr`: by its first subtag, English for any other.
+    #[must_use]
+    pub fn for_language(language: &str) -> Self {
+        let primary = language.split(['-', '_']).next().unwrap_or_default();
+        match primary.to_ascii_lowercase().as_str() {
+            "de" => Self::german(),
+            "tr" => Self::turkish(),
+            _ => Self::english(),
+        }
+    }
 }
 
 /// The options of smileyface-feedback-web's attachFeedback.
@@ -156,7 +256,8 @@ struct Options<'a> {
     user: Option<&'a SmileyfaceFeedbackUser>,
     locale: Option<&'a str>,
     platform: &'static str,
-    texts: &'a SmileyfaceFeedbackTexts,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    texts: Option<&'a SmileyfaceFeedbackTexts>,
     intro: bool,
     enable_login: bool,
 }
@@ -196,12 +297,13 @@ pub fn SmileyfaceFeedback(
     /// The signed-in user, if any.
     #[props(default)]
     user: Option<SmileyfaceFeedbackUser>,
-    /// The language of the app, e.g. en: the lang of the page unless given.
+    /// The language of the app, e.g. en: the lang of the page unless given, else the webview's. The texts are its
+    /// language's, English, German or Turkish, and it is the language to dictate in.
     #[props(into, default)]
     locale: Option<String>,
-    /// What the feedback says.
-    #[props(default)]
-    texts: SmileyfaceFeedbackTexts,
+    /// What the feedback says: the texts built in for the language unless given.
+    #[props(into, default)]
+    texts: Option<SmileyfaceFeedbackTexts>,
     /// Whether the intro shows as the app opens, a dialog in the middle of the window, once a session until the
     /// tester ticks "Don't show again".
     #[props(default = true)]
@@ -221,7 +323,7 @@ pub fn SmileyfaceFeedback(
         user: user.as_ref(),
         locale: locale.as_deref(),
         platform: PLATFORM,
-        texts: &texts,
+        texts: texts.as_ref(),
         intro,
         enable_login,
     })
@@ -274,7 +376,7 @@ mod tests {
         };
         let texts = SmileyfaceFeedbackTexts {
             title: "Rückmeldung".into(),
-            ..SmileyfaceFeedbackTexts::default()
+            ..SmileyfaceFeedbackTexts::german()
         };
         let options: serde_json::Value = serde_json::to_value(Options {
             url: "https://feedback.example.com",
@@ -285,7 +387,7 @@ mod tests {
             user: Some(&user),
             locale: None,
             platform: PLATFORM,
-            texts: &texts,
+            texts: Some(&texts),
             intro: false,
             enable_login: true,
         })
@@ -299,16 +401,70 @@ mod tests {
         assert_eq!(options["texts"]["title"], "Rückmeldung");
         assert_eq!(
             options["texts"]["speechUnavailable"],
-            "Speech recognition is not available."
+            "Spracherkennung ist nicht verfügbar."
         );
-        assert_eq!(options["texts"]["dontShowAgain"], "Don't show again");
-        assert_eq!(options["texts"]["gotIt"], "Got it");
+        assert_eq!(options["texts"]["dontShowAgain"], "Nicht mehr anzeigen");
+        assert_eq!(options["texts"]["gotIt"], "Verstanden");
         assert_eq!(options["intro"], false);
         assert_eq!(options["enableLogin"], true);
         assert_eq!(
             options["texts"]["signInTitle"],
-            "Sign in with your smileyface account"
+            "Mit deinem smileyface-Konto anmelden"
         );
+    }
+
+    #[test]
+    fn leaves_the_texts_to_the_language_of_the_page_unless_given() {
+        let options = serde_json::to_value(Options {
+            url: "https://feedback.example.com",
+            stage: "staging",
+            app_version: "",
+            build_number: "",
+            route: None,
+            user: None,
+            locale: Some("de-AT"),
+            platform: PLATFORM,
+            texts: None,
+            intro: true,
+            enable_login: false,
+        })
+        .unwrap();
+        assert_eq!(options["locale"], "de-AT");
+        assert!(options.get("texts").is_none());
+    }
+
+    #[test]
+    fn has_every_text_in_english_german_and_turkish() {
+        assert_eq!(
+            SmileyfaceFeedbackTexts::for_language("de-AT"),
+            SmileyfaceFeedbackTexts::german()
+        );
+        assert_eq!(
+            SmileyfaceFeedbackTexts::for_language("tr_TR"),
+            SmileyfaceFeedbackTexts::turkish()
+        );
+        assert_eq!(
+            SmileyfaceFeedbackTexts::for_language("fr"),
+            SmileyfaceFeedbackTexts::english()
+        );
+        assert_eq!(
+            SmileyfaceFeedbackTexts::default(),
+            SmileyfaceFeedbackTexts::english()
+        );
+        assert_eq!(
+            SmileyfaceFeedbackTexts::english().smiley_body,
+            "Click the smiley to share feedback with your team, directly on smileyface.dev."
+        );
+        for texts in [
+            SmileyfaceFeedbackTexts::english(),
+            SmileyfaceFeedbackTexts::german(),
+            SmileyfaceFeedbackTexts::turkish(),
+        ] {
+            let value = serde_json::to_value(&texts).unwrap();
+            for (key, text) in value.as_object().unwrap() {
+                assert!(!text.as_str().unwrap().trim().is_empty(), "{key}");
+            }
+        }
     }
 
     #[test]

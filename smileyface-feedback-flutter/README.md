@@ -1,17 +1,26 @@
 # smileyface_feedback
 
-Feedback from testers on what the app shows, in the look of smileyface.dev:
-ink, cream and yellow, Bricolage Grotesque and Figtree, which the package
-brings with their licenses, in light and dark mode, apart from the app's
-theme.
+Feedback from testers on what the app shows, in the look of smileyface, apart
+from the app's theme, light or dark as the device is: light is ink #141414 on
+cream #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B
+with cards #111113 and line #232326, the yellow #FFC93C of the smiley in both,
+with Bricolage Grotesque and Figtree, which the package brings with their
+licenses.
+
+It speaks the app's language, the locale of its `Localizations`, else the
+device's: English, German and Turkish are built in,
+`SmileyfaceFeedbackTexts.english`, `.german` and `.turkish`, and
+`SmileyfaceFeedbackTexts.forLanguage('de-AT')` gives the one of a language,
+English for any other.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
-says what to do, to shake phones and tablets or to click the smiley, with "Don't
-show again" and Got it: once each time the app starts, until the tester ticks
-it. Where the tester drags the smiley stays for the next time; away from its
-corner, a badge at its bottom right puts it back. Beside the screenshot the message is as
-high as it, with the microphone and what went wrong or that it listens at its
-foot.
+says it in a line, "Shake your device to share feedback with your team,
+directly on smileyface.dev." on phones and tablets, "Click the smiley …" on
+desktops and the web, with "Don't show again" and Got it: once each time the
+app starts, until the tester ticks it. Where the tester drags the smiley stays
+for the next time; away from its corner, a badge at its bottom right puts it
+back. Beside the screenshot the message is as high as it, with the microphone
+and what went wrong or that it listens at its foot.
 
 - **Phones and tablets**, Android and iOS: a shake takes a screenshot of the
   app, which shrinks from the screen into the feedback page. The tester draws
@@ -46,16 +55,16 @@ WidgetsApp.router(
 )
 ```
 
-| Parameter     | Default                                                                  |
-| ------------- | ------------------------------------------------------------------------ |
-| `url`         | required: where the feedback is posted                                   |
-| `stage`       | `staging`                                                                |
-| `route`       | the router's location                                                    |
-| `user`        | none: `() => (id: …, email: …)` of the signed-in user                    |
-| `texts`       | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate       |
-| `intro`       | true: the intro as the app opens; false leaves it out                    |
-| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface |
-| `shakes`      | the accelerometer on Android, iOS and the web                            |
+| Parameter     | Default                                                                               |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `url`         | required: where the feedback is posted                                                |
+| `stage`       | `staging`                                                                             |
+| `route`       | the router's location                                                                 |
+| `user`        | none: `() => (id: …, email: …)` of the signed-in user                                 |
+| `texts`       | the language's: `SmileyfaceFeedbackTexts(title: …, send: …)`, left-out fields English |
+| `intro`       | true: the intro as the app opens; false leaves it out                                 |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface              |
+| `shakes`      | the accelerometer on Android, iOS and the web                                         |
 
 It posts `multipart/form-data`: `message`, `appVersion`, `buildNumber`,
 `stage`, `platform`, `osVersion`, `locale`, `route`, `userId`, `email`,

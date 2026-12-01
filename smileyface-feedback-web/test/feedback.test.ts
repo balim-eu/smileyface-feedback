@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { attachFeedback, type SmileyfaceFeedback, type SmileyfaceFeedbackOptions } from '../src';
+import {
+	attachFeedback,
+	englishTexts,
+	germanTexts,
+	textsForLanguage,
+	turkishTexts,
+	type SmileyfaceFeedback,
+	type SmileyfaceFeedbackOptions
+} from '../src';
 import { reportFields, sendFeedback } from '../src/report';
 
 const url = 'https://feedback.example.com/shop?token=secret';
@@ -76,7 +84,7 @@ beforeEach(async () => {
 	localStorage.clear();
 	sessionStorage.clear();
 	await page.viewport(1280, 800);
-	document.documentElement.lang = 'de-DE';
+	document.documentElement.lang = 'en-GB';
 	document.body.style.margin = '0';
 	document.body.innerHTML =
 		'<div style="height: 400px; background: rgb(0, 0, 255)"></div>' +
@@ -395,7 +403,7 @@ describe('sending', () => {
 			stage: 'development',
 			platform: 'web',
 			osVersion: '',
-			locale: 'de',
+			locale: 'en',
 			route: '/app/settings',
 			userId: 'u1',
 			email: 'tester@example.com'
@@ -516,7 +524,7 @@ describe('dictation', () => {
 		await userEvent.click(page.elementLocator(find('.mic')));
 		const [recognition] = started;
 		expect(recognition!.continuous && recognition!.interimResults).toBe(true);
-		expect(recognition!.lang).toBe('de-DE');
+		expect(recognition!.lang).toBe('en-GB');
 		expect(find('.note').textContent).toBe('Listening…');
 		expect(find('.mic').getAttribute('aria-label')).toBe('Stop dictating');
 		recognition!.onresult?.({
@@ -530,15 +538,94 @@ describe('dictation', () => {
 	});
 });
 
-test('says what the app gives it to say', async () => {
-	attach({ texts: { title: 'Rückmeldung', send: 'Senden', open: 'Rückmeldung geben' } });
+describe('the language', () => {
+	test('is the page’s: German for de-AT, Turkish for tr-TR, English for fr', () => {
+		for (const [lang, title, body] of [
+			['de-AT', 'Feedback mit einem Klick', germanTexts.smileyBody],
+			['tr-TR', 'Tek tıkla geri bildirim', turkishTexts.smileyBody],
+			['fr', 'Feedback, one click away', englishTexts.smileyBody]
+		] as const) {
+			document.documentElement.lang = lang;
+			sessionStorage.clear();
+			reattach({ intro: true });
+			expect(find('.intro-title').textContent, lang).toBe(title);
+			expect(find('.intro-body').textContent, lang).toBe(body);
+		}
+		expect(englishTexts.smileyBody).toBe(
+			'Click the smiley to share feedback with your team, directly on smileyface.dev.'
+		);
+	});
+
+	test('is the browser’s on a page without one, and the locale given before both', () => {
+		document.documentElement.lang = '';
+		vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-CH');
+		attach();
+		expect(smiley().getAttribute('aria-label')).toBe('Feedback senden');
+		reattach({ locale: 'tr' });
+		expect(smiley().getAttribute('aria-label')).toBe('Geri bildirim gönder');
+	});
+
+	test('changes with the page’s', async () => {
+		attach();
+		expect(smiley().getAttribute('aria-label')).toBe('Send feedback');
+		document.documentElement.lang = 'de';
+		await expect.poll(() => smiley().getAttribute('aria-label')).toBe('Feedback senden');
+		await open();
+		expect(find('.cancel').textContent).toBe('Abbrechen');
+	});
+
+	test('has every text in English, German and Turkish', () => {
+		for (const texts of [englishTexts, germanTexts, turkishTexts]) {
+			expect(Object.keys(texts).sort()).toEqual(Object.keys(englishTexts).sort());
+			for (const [key, text] of Object.entries(texts) as [string, string][])
+				expect(text.trim(), key).not.toBe('');
+		}
+		expect(textsForLanguage('de_CH')).toBe(germanTexts);
+		expect(textsForLanguage('TR')).toBe(turkishTexts);
+		expect(textsForLanguage('pt-BR')).toBe(englishTexts);
+	});
+});
+
+test('says what the app gives it to say, over the texts of the language', async () => {
+	document.documentElement.lang = 'de';
+	attach({ texts: { title: 'Rückmeldung', send: 'Abschicken', open: 'Rückmeldung geben' } });
 	expect(smiley().getAttribute('aria-label')).toBe('Rückmeldung geben');
 	await open();
 	expect(find('.title').textContent).toBe('Rückmeldung');
-	expect(find('.send').textContent).toBe('Senden');
-	expect(find('.cancel').textContent).toBe('Cancel');
+	expect(find('.send').textContent).toBe('Abschicken');
+	expect(find('.cancel').textContent).toBe('Abbrechen');
 	feedback!.update({ texts: { open: 'Feedback geben' } });
 	expect(smiley().getAttribute('aria-label')).toBe('Feedback geben');
+});
+
+test('has the colors of smileyface, light and dark', () => {
+	attach();
+	const sheet = [
+		...root().adoptedStyleSheets,
+		...[...root().querySelectorAll('style')].map((s) => s.sheet!)
+	][0]!;
+	const rules = [...sheet.cssRules];
+	const light = (
+		rules.find(
+			(rule) => rule instanceof CSSStyleRule && rule.selectorText === ':host'
+		) as CSSStyleRule
+	).style;
+	const darkRule = rules.find(
+		(rule) =>
+			rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-color-scheme: dark')
+	) as CSSMediaRule;
+	const dark = (darkRule.cssRules[0] as CSSStyleRule).style;
+	const value = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim();
+	expect(
+		['--background', '--surface', '--text', '--muted', '--line', '--accent', '--error'].map(
+			(name) => value(light, name)
+		)
+	).toEqual(['#fbfaf6', '#ffffff', '#141414', '#5c5c62', '#e4dfd2', '#ffc93c', '#d92d20']);
+	expect(
+		['--background', '--surface', '--text', '--muted', '--line', '--on-accent', '--error'].map(
+			(name) => value(dark, name)
+		)
+	).toEqual(['#0a0a0b', '#111113', '#ededef', '#a1a1a6', '#232326', '#0a0a0b', '#ff6467']);
 });
 
 test('takes everything off the page when detached', async () => {

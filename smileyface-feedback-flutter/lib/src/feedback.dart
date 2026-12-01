@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -39,7 +38,7 @@ class SmileyfaceFeedback extends StatefulWidget {
     this.stage = 'staging',
     this.route,
     this.user,
-    this.texts = const SmileyfaceFeedbackTexts(),
+    this.texts,
     this.shakes,
     this.intro = true,
     this.enableLogin = false,
@@ -62,8 +61,9 @@ class SmileyfaceFeedback extends StatefulWidget {
   /// The signed-in user, if any.
   final SmileyfaceFeedbackUser? Function()? user;
 
-  /// What the feedback says.
-  final SmileyfaceFeedbackTexts texts;
+  /// What the feedback says: the texts built in for the app's language,
+  /// English, German or Turkish, unless given.
+  final SmileyfaceFeedbackTexts? texts;
 
   /// What opens the feedback too, the accelerometer's shakes on Android and
   /// iOS unless given.
@@ -90,7 +90,8 @@ class SmileyfaceFeedback extends StatefulWidget {
   State<SmileyfaceFeedback> createState() => _SmileyfaceFeedbackState();
 }
 
-class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
+class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback>
+    with WidgetsBindingObserver {
   final _boundary = GlobalKey();
 
   StreamSubscription<void>? _subscription;
@@ -117,6 +118,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _listen();
     _storeTimeout = Timer(const Duration(milliseconds: 400), () {
       if (mounted) setState(() => _smiley = true);
@@ -154,8 +156,13 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     }
   }
 
+  /// The device's language changed: the smiley and the intro take it on.
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _storeTimeout?.cancel();
     unawaited(_subscription?.cancel());
     super.dispose();
@@ -185,9 +192,8 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     if (navigator == null) return;
     final route = widget.route?.call() ?? location ?? '';
     final user = widget.user?.call();
-    final locale =
-        Localizations.maybeLocaleOf(navigator.context) ??
-        ui.PlatformDispatcher.instance.locale;
+    final locale = _locale(navigator.context);
+    final texts = _texts(navigator.context);
     final origin = boundary.localToGlobal(Offset.zero) & boundary.size;
     final screenshot = await boundary.toImage(
       pixelRatio: min(View.of(context).devicePixelRatio, 2),
@@ -208,13 +214,13 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     final account = FeedbackAccountPanel(
       accounts: accounts,
       enabled: widget.enableLogin,
-      texts: widget.texts,
+      texts: texts,
     );
     if (_desktop) {
       await navigator.push(
         RawDialogRoute<void>(
           barrierColor: FeedbackPalette.of(navigator.context).barrier,
-          barrierLabel: widget.texts.cancel,
+          barrierLabel: texts.cancel,
           transitionDuration: const Duration(milliseconds: 320),
           transitionBuilder: (context, animation, secondaryAnimation, child) =>
               child,
@@ -223,7 +229,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
                 animation: animation,
                 screenshot: screenshot,
                 origin: origin,
-                texts: widget.texts,
+                texts: texts,
                 account: account,
                 send: send,
               ),
@@ -240,7 +246,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
           animation: animation,
           screenshot: screenshot,
           origin: origin,
-          texts: widget.texts,
+          texts: texts,
           account: account,
           send: send,
         ),
@@ -296,10 +302,21 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback> {
     }
   }
 
+  /// The language of the app's UI at [context], else the device's.
+  Locale _locale(BuildContext context) =>
+      Localizations.maybeLocaleOf(context) ??
+      WidgetsBinding.instance.platformDispatcher.locale;
+
+  /// What the feedback says at [context]: the app's texts, else the ones of
+  /// its language.
+  SmileyfaceFeedbackTexts _texts(BuildContext context) =>
+      widget.texts ??
+      SmileyfaceFeedbackTexts.forLanguage(_locale(context).languageCode);
+
   @override
   Widget build(BuildContext context) {
     final app = RepaintBoundary(key: _boundary, child: widget.child);
-    final texts = widget.texts;
+    final texts = _texts(context);
     final store = _store;
 
     return Directionality(

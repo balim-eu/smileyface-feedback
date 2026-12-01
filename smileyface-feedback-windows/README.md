@@ -8,15 +8,25 @@ dictated. Escape or a click beside it closes it, Ctrl+Enter sends both to the
 feedback URL.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
-says what the smiley does, with "Don't show again" and Got it: once each time
-the app starts, until the tester ticks it. Where the tester drags the smiley
-stays for the next time; away from its corner, a badge at its bottom right puts it back.
-Beside the screenshot the message is as high as it, with the microphone and what
-went wrong or that it listens at its foot.
+says what the smiley does, "Click the smiley to share feedback with your team,
+directly on smileyface.dev.", with "Don't show again" and Got it: once each
+time the app starts, until the tester ticks it. Where the tester drags the
+smiley stays for the next time; away from its corner, a badge at its bottom
+right puts it back. Beside the screenshot the message is as high as it, with
+the microphone and what went wrong or that it listens at its foot.
 
-It looks like smileyface.dev, apart from the app's theme: ink, cream and
-yellow, Bricolage Grotesque and Figtree, which the library brings with their
-licenses in `licenses/`, in light and dark mode.
+It looks like smileyface, apart from the app's theme, light or dark as the
+app's theme is, which follows the device: light is ink #141414 on cream
+#FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with
+cards #111113 and line #232326, the yellow #FFC93C of the smiley in both, with
+Bricolage Grotesque and Figtree, which the library brings with their licenses
+in `licenses/`. The smiley and the intro switch with the theme at once, the
+dialog the next time it opens.
+
+It speaks the app's language, `CultureInfo.CurrentUICulture`: English, German
+and Turkish are built in, `SmileyfaceFeedbackTexts.English`, `German` and
+`Turkish`, and `SmileyfaceFeedbackTexts.ForLanguage("de-AT")` gives the one of
+a language, English for any other.
 
 | Project                                | What it is                                                                                                                                |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,13 +37,13 @@ licenses in `licenses/`, in light and dark mode.
 ## Use
 
 An app references `Smileyface.Feedback.csproj` from a clone of the repository
-at its tag, e.g. `git clone --depth 1 --branch 0.4.0
-https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.4.0`,
+at its tag, e.g. `git clone --depth 1 --branch 0.5.0
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.5.0`,
 where testers use it, e.g. in development and staging:
 
 ```xml
 <ItemGroup Condition="'$(Stage)' != 'production'">
-  <ProjectReference Include="..\..\.smileyface-feedback\0.4.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+  <ProjectReference Include="..\..\.smileyface-feedback\0.5.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
 </ItemGroup>
 ```
 
@@ -53,15 +63,15 @@ SmileyfaceFeedback.Attach(window, new SmileyfaceFeedbackOptions
 window.Activate();
 ```
 
-| Option        | Default                                                                     |
-| ------------- | --------------------------------------------------------------------------- |
-| `Url`         | required: where the feedback is posted                                      |
-| `Stage`       | `staging`                                                                   |
-| `Route`       | none: where in the app the tester is                                        |
-| `User`        | none: the signed-in user                                                    |
-| `Texts`       | English: `new SmileyfaceFeedbackTexts { Title = …, Send = … }` to translate |
-| `Intro`       | true: the intro as the app opens; false leaves it out                       |
-| `EnableLogin` | false: Anonymous; true: testers sign in with their account of smileyface    |
+| Option        | Default                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `Url`         | required: where the feedback is posted                                                             |
+| `Stage`       | `staging`                                                                                          |
+| `Route`       | none: where in the app the tester is                                                               |
+| `User`        | none: the signed-in user                                                                           |
+| `Texts`       | the language's: `new SmileyfaceFeedbackTexts { Title = …, Send = … }`, left-out properties English |
+| `Intro`       | true: the intro as the app opens; false leaves it out                                              |
+| `EnableLogin` | false: Anonymous; true: testers sign in with their account of smileyface                           |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `windows`: see [the repository's README](../README.md). Dictation needs the

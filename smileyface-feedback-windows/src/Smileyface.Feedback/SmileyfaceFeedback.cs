@@ -19,8 +19,11 @@ public sealed class SmileyfaceFeedbackOptions
     /// <summary>The signed-in user, if any.</summary>
     public Func<SmileyfaceFeedbackUser?>? User { get; init; }
 
-    /// <summary>What the feedback says, English unless given.</summary>
-    public SmileyfaceFeedbackTexts Texts { get; init; } = new();
+    /// <summary>
+    /// What the feedback says: the texts built in for the app's language, <c>CultureInfo.CurrentUICulture</c>,
+    /// English, German or Turkish, unless given.
+    /// </summary>
+    public SmileyfaceFeedbackTexts? Texts { get; init; }
 
     /// <summary>
     /// Whether the intro shows beside the smiley as the app opens, once each time it starts, until the tester ticks

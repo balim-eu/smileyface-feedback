@@ -8,15 +8,23 @@ dictated. Escape or a click beside it closes it, ⌘-Return sends both to the
 feedback URL.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
-says what the smiley does, with "Don't show again" and Got it: once each time
-the app starts, until the tester ticks it. Where the tester drags the smiley
-stays for the next time; away from its corner, a badge at its bottom right puts it back.
-Beside the screenshot the message is as high as it, with the microphone and what
-went wrong or that it listens at its foot.
+says what the smiley does, "Click the smiley to share feedback with your team,
+directly on smileyface.dev.", with "Don't show again" and Got it: once each
+time the app starts, until the tester ticks it. Where the tester drags the
+smiley stays for the next time; away from its corner, a badge at its bottom
+right puts it back. Beside the screenshot the message is as high as it, with
+the microphone and what went wrong or that it listens at its foot.
 
-It looks like smileyface.dev, apart from the app's look: ink, cream and
-yellow, Bricolage Grotesque and Figtree, which the package brings with their
-licenses, in light and dark mode.
+It looks like smileyface, apart from the app's look, light or dark as the
+device is: light is ink #141414 on cream #FBFAF6 with white cards and line
+#E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the
+yellow #FFC93C of the smiley in both, with Bricolage Grotesque and Figtree,
+which the package brings with their licenses.
+
+It speaks the app's language, the `locale` of its environment: English,
+German and Turkish are built in, `SmileyfaceFeedbackTexts.english`, `.german`
+and `.turkish`, and `SmileyfaceFeedbackTexts.forLanguage("de-AT")` gives the
+one of a language, English for any other.
 
 ## Use
 
@@ -27,7 +35,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.4.0
+    from: 0.5.0
 targets:
   Shop:
     dependencies:
@@ -52,15 +60,15 @@ WindowGroup {
 }
 ```
 
-| Parameter     | Default                                                                  |
-| ------------- | ------------------------------------------------------------------------ |
-| `url`         | required: where the feedback is posted                                   |
-| `stage`       | `staging`                                                                |
-| `route`       | none: where in the app the tester is                                     |
-| `user`        | none: the signed-in user                                                 |
-| `texts`       | English: `SmileyfaceFeedbackTexts(title: …, send: …)` to translate       |
-| `intro`       | true: the intro as the app opens; false leaves it out                    |
-| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface |
+| Parameter     | Default                                                                               |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `url`         | required: where the feedback is posted                                                |
+| `stage`       | `staging`                                                                             |
+| `route`       | none: where in the app the tester is                                                  |
+| `user`        | none: the signed-in user                                                              |
+| `texts`       | the language's: `SmileyfaceFeedbackTexts(title: …, send: …)`, left-out fields English |
+| `intro`       | true: the intro as the app opens; false leaves it out                                 |
+| `enableLogin` | false: Anonymous; true: testers sign in with their account of smileyface              |
 
 It posts what every package of smileyface-feedback posts, with `platform`
 `macos`: see [the repository's README](../README.md).

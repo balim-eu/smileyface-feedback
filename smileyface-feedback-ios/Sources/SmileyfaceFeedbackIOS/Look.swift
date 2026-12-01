@@ -2,10 +2,10 @@
 import CoreText
 import SwiftUI
 
-/// The look of smileyface.dev, apart from the app's look: ink #141414, cream
-/// #FBFAF6, paper #FFFFFF, line #E6E3DA and yellow #FFC93C. Dark mode follows
-/// the dark sections of the website: ink background, cream text and yellow
-/// buttons.
+/// The look of smileyface, as smileyface-dev's tokens, apart from the app's
+/// look: light is ink #141414 on cream #FBFAF6 with white cards and line
+/// #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326,
+/// the yellow #FFC93C of the smiley in both. Light or dark as the device is.
 struct Palette: Equatable {
     var background: Color
     var surface: Color
@@ -15,21 +15,27 @@ struct Palette: Equatable {
     var shadow: Color
     var barrier: Color
     var accent = Color(hex: 0xFFC93C)
-    var onAccent = Color(hex: 0x141414)
+    /// The accent while Send is pressed.
+    var accentPressed = Color(hex: 0xFFD76A)
+    var onAccent: Color
     var error: Color
+    /// What stands on the error, e.g. the microphone while it listens.
+    var onError: Color
     var dark: Bool
 
     static let light = Palette(
         background: Color(hex: 0xFBFAF6), surface: Color(hex: 0xFFFFFF), text: Color(hex: 0x141414),
-        muted: Color(hex: 0x6E6B62), line: Color(hex: 0xE6E3DA),
-        shadow: Color(hex: 0x141414, opacity: 0.16), barrier: Color(hex: 0x141414, opacity: 0.32),
-        error: Color(hex: 0xD92D20), dark: false)
+        muted: Color(hex: 0x5C5C62), line: Color(hex: 0xE4DFD2),
+        shadow: Color(hex: 0x141414, opacity: 0.16), barrier: Color(hex: 0x0A0A0B, opacity: 0.32),
+        onAccent: Color(hex: 0x141414), error: Color(hex: 0xD92D20), onError: Color(hex: 0xFFFFFF),
+        dark: false)
 
     static let dark = Palette(
-        background: Color(hex: 0x141414), surface: Color(hex: 0x1E1D1B), text: Color(hex: 0xFBFAF6),
-        muted: Color(hex: 0xB8B4A8), line: Color(hex: 0x3A3833),
-        shadow: Color(hex: 0x000000, opacity: 0.5), barrier: Color(hex: 0x000000, opacity: 0.6),
-        error: Color(hex: 0xFF6467), dark: true)
+        background: Color(hex: 0x0A0A0B), surface: Color(hex: 0x111113), text: Color(hex: 0xEDEDEF),
+        muted: Color(hex: 0xA1A1A6), line: Color(hex: 0x232326),
+        shadow: Color(hex: 0x000000, opacity: 0.5), barrier: Color(hex: 0x050506, opacity: 0.6),
+        onAccent: Color(hex: 0x0A0A0B), error: Color(hex: 0xFF6467), onError: Color(hex: 0x0A0A0B),
+        dark: true)
 
     static func of(_ scheme: ColorScheme) -> Palette { scheme == .dark ? .dark : .light }
 }

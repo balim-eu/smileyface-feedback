@@ -2,6 +2,7 @@
 import Foundation
 import ImageIO
 import Synchronization
+import SwiftUI
 import Testing
 
 @testable import SmileyfaceFeedbackIOS
@@ -324,5 +325,38 @@ final class AccountServer: URLProtocol {
         let (request, _) = try #require(AccountServer.received.withLock { $0.first })
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer sff1.ada.signature")
     }
+}
+
+@Test func theTextsAreTheOnesOfTheLanguageBuiltIn() {
+    #expect(SmileyfaceFeedbackTexts.forLanguage("de-AT") == .german)
+    #expect(SmileyfaceFeedbackTexts.forLanguage("tr_TR") == .turkish)
+    #expect(SmileyfaceFeedbackTexts.forLanguage("fr") == .english)
+    #expect(SmileyfaceFeedbackTexts() == .english)
+    #expect(
+        SmileyfaceFeedbackTexts.english.shakeBody
+            == "Shake your device to share feedback with your team, directly on smileyface.dev.")
+    for texts in [SmileyfaceFeedbackTexts.english, .german, .turkish] {
+        for child in Mirror(reflecting: texts).children {
+            let text = child.value as? String ?? ""
+            #expect(!text.trimmingCharacters(in: .whitespaces).isEmpty, "\(child.label ?? "")")
+        }
+    }
+}
+
+@Test func theColorsAreSmileyfacesLightAndDark() {
+    let light = Palette.light
+    let dark = Palette.dark
+    #expect(
+        [light.background, light.surface, light.text, light.muted, light.line] == [
+            Color(hex: 0xFBFAF6), Color(hex: 0xFFFFFF), Color(hex: 0x141414), Color(hex: 0x5C5C62),
+            Color(hex: 0xE4DFD2),
+        ])
+    #expect(
+        [dark.background, dark.surface, dark.text, dark.muted, dark.line] == [
+            Color(hex: 0x0A0A0B), Color(hex: 0x111113), Color(hex: 0xEDEDEF), Color(hex: 0xA1A1A6),
+            Color(hex: 0x232326),
+        ])
+    #expect(light.accent == Color(hex: 0xFFC93C) && dark.accent == Color(hex: 0xFFC93C))
+    #expect(Palette.of(.dark) == .dark && Palette.of(.light) == .light)
 }
 #endif

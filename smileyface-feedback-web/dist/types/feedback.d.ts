@@ -22,7 +22,10 @@ export interface SmileyfaceFeedbackOptions {
     platform?: string;
     /** The version of the operating system, empty unless given, e.g. by a desktop app. */
     osVersion?: string;
-    /** What the feedback says, English for what is not given. */
+    /**
+     * What the feedback says: the texts built in for the language of [locale], English, German or Turkish, and over
+     * them what is given.
+     */
     texts?: Partial<SmileyfaceFeedbackTexts>;
     /**
      * Whether the intro shows as the page opens, a dialog in the middle of the window, once a session of the tab until

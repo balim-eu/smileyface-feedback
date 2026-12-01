@@ -7,4 +7,10 @@ export {
 	type SmileyfaceFeedbackOptions
 } from './feedback';
 export type { SmileyfaceFeedbackUser } from './report';
-export { englishTexts, type SmileyfaceFeedbackTexts } from './texts';
+export {
+	englishTexts,
+	germanTexts,
+	textsForLanguage,
+	turkishTexts,
+	type SmileyfaceFeedbackTexts
+} from './texts';

@@ -26,23 +26,23 @@ struct FeedbackReport: Sendable, Equatable {
     var user: SmileyfaceFeedbackUser?
     var sentAt: Date
 
-    /// The report of this app, its version and its language, as it is now.
+    /// The report of this app, its version and `language`, its UI's, as it is now.
     @MainActor
     static func now(
         message: String,
         stage: String,
         route: String,
-        user: SmileyfaceFeedbackUser?
+        user: SmileyfaceFeedbackUser?,
+        language: String
     ) -> FeedbackReport {
         let info = Bundle.main.infoDictionary ?? [:]
-        let language = Bundle.main.preferredLocalizations.first ?? "en"
         return FeedbackReport(
             message: message,
             appVersion: info["CFBundleShortVersionString"] as? String ?? "",
             buildNumber: info["CFBundleVersion"] as? String ?? "",
             stage: stage,
             osVersion: UIDevice.current.systemVersion,
-            locale: Locale(identifier: language).language.languageCode?.identifier ?? language,
+            locale: language,
             route: route,
             user: user,
             sentAt: Date()

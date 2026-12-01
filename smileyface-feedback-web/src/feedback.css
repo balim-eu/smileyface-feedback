@@ -1,24 +1,26 @@
-/* The look of smileyface.dev, apart from the app's: ink #141414, cream #FBFAF6, paper #FFFFFF, line #E6E3DA and
-   yellow #FFC93C, Bricolage Grotesque and Figtree. Dark mode follows the dark sections of the website: ink
-   background, cream text and yellow buttons. Nothing of the page reaches in, nothing of this reaches out. */
+/* The look of smileyface, as smileyface-dev's tokens, apart from the app's: light is ink #141414 on cream #FBFAF6
+   with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the yellow
+   #FFC93C of the smiley in both; Bricolage Grotesque and Figtree. Light or dark as the device is. Nothing of the
+   page reaches in, nothing of this reaches out. */
 :host {
 	all: initial;
 	--background: #fbfaf6;
 	--surface: #ffffff;
 	--text: #141414;
-	--muted: #6e6b62;
-	--line: #e6e3da;
+	--muted: #5c5c62;
+	--line: #e4dfd2;
 	--shadow: rgb(20 20 20 / 0.16);
 	--frame-shadow: rgb(20 20 20 / 0.1);
-	--barrier: rgb(20 20 20 / 0.32);
+	--barrier: rgb(10 10 11 / 0.32);
 	--accent: #ffc93c;
-	/* The accent a quarter of the way to white, while Send is pressed. */
-	--accent-pressed: #ffd76d;
+	/* The accent while Send is pressed or hovered. */
+	--accent-pressed: #ffd76a;
 	--on-accent: #141414;
 	--error: #d92d20;
+	--on-error: #ffffff;
 	/* The border of the message field while it has the focus, and the ring around it. */
-	--focus: #d9a300;
-	--focus-ring: rgb(255 201 60 / 0.35);
+	--focus: #141414;
+	--focus-ring: rgb(180 83 9 / 0.28);
 	/* The ink border of Send, in light mode only. */
 	--send-border: var(--text);
 	--heading: 'Smileyface Feedback Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
@@ -27,17 +29,19 @@
 
 @media (prefers-color-scheme: dark) {
 	:host {
-		--background: #141414;
-		--surface: #1e1d1b;
-		--text: #fbfaf6;
-		--muted: #b8b4a8;
-		--line: #3a3833;
+		--background: #0a0a0b;
+		--surface: #111113;
+		--text: #ededef;
+		--muted: #a1a1a6;
+		--line: #232326;
 		--shadow: rgb(0 0 0 / 0.5);
 		--frame-shadow: rgb(0 0 0 / 0.3);
-		--barrier: rgb(0 0 0 / 0.6);
+		--barrier: rgb(5 5 6 / 0.6);
+		--on-accent: #0a0a0b;
 		--error: #ff6467;
-		--focus: #ffc93c;
-		--focus-ring: rgb(255 201 60 / 0.25);
+		--on-error: #0a0a0b;
+		--focus: #ededef;
+		--focus-ring: rgb(255 201 60 / 0.28);
 		--send-border: initial;
 	}
 }
@@ -612,7 +616,7 @@ textarea::selection {
 .mic.listening,
 .mic.listening:enabled:hover {
 	background: var(--error);
-	color: #ffffff;
+	color: var(--on-error);
 }
 
 .mic:disabled svg {

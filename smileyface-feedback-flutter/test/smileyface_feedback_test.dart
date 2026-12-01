@@ -18,6 +18,7 @@ import 'package:smileyface_feedback/src/controls.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
 import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
+import 'package:smileyface_feedback/src/palette.dart';
 import 'package:speech_to_text_platform_interface/speech_to_text_platform_interface.dart';
 
 final _url = Uri.parse('https://api.example.com/v1/feedback?token=key');
@@ -916,6 +917,186 @@ void main() {
       await _pumpApp(tester, shakes.stream);
       expect(smiley(), findsNothing);
     });
+  });
+
+  group('the language', () {
+    /// The app in [locale], with the feedback and its intro.
+    Future<void> pumpIn(
+      WidgetTester tester,
+      Stream<void> shakes,
+      Locale locale, {
+      SmileyfaceFeedbackTexts? texts,
+    }) async {
+      await tester.pumpWidget(const SizedBox());
+      SmileyfaceFeedback.resetIntro();
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFFFFC93C),
+          locale: locale,
+          supportedLocales: [locale],
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                builder(context),
+          ),
+          builder: (context, child) => SmileyfaceFeedback(
+            url: _url,
+            shakes: shakes,
+            texts: texts,
+            child: child!,
+          ),
+          home: const SizedBox(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets("is the app's: German for de-AT, Turkish for tr-TR, English "
+        'for fr', (tester) async {
+      final shakes = StreamController<void>.broadcast();
+      addTearDown(shakes.close);
+      for (final (locale, texts) in [
+        (const Locale('de', 'AT'), SmileyfaceFeedbackTexts.german),
+        (const Locale('tr', 'TR'), SmileyfaceFeedbackTexts.turkish),
+        (const Locale('fr'), SmileyfaceFeedbackTexts.english),
+      ]) {
+        await pumpIn(tester, shakes.stream, locale);
+        expect(find.text(texts.shakeTitle), findsOneWidget, reason: '$locale');
+        expect(find.text(texts.shakeBody), findsOneWidget, reason: '$locale');
+        await tester.tap(find.text(texts.gotIt));
+        await _shake(tester, shakes);
+        expect(find.text(texts.cancel), findsOneWidget, reason: '$locale');
+        expect(find.text(texts.anonymous), findsOneWidget, reason: '$locale');
+      }
+      expect(
+        SmileyfaceFeedbackTexts.english.shakeBody,
+        'Shake your device to share feedback with your team, directly on '
+        'smileyface.dev.',
+      );
+    });
+
+    testWidgets("is the device's above the app, and changes with it", (
+      tester,
+    ) async {
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      tester.platformDispatcher.localeTestValue = const Locale('tr', 'TR');
+      await tester.pumpWidget(
+        SmileyfaceFeedback(
+          url: _url,
+          shakes: const Stream.empty(),
+          child: const SizedBox(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Salla'), findsOneWidget);
+      tester.platformDispatcher.localeTestValue = const Locale('de');
+      await tester.pump();
+      expect(find.text('Einfach schütteln'), findsOneWidget);
+    });
+
+    testWidgets("the app's texts win", (tester) async {
+      final shakes = StreamController<void>.broadcast();
+      addTearDown(shakes.close);
+      await pumpIn(
+        tester,
+        shakes.stream,
+        const Locale('de'),
+        texts: const SmileyfaceFeedbackTexts(cancel: 'Lieber nicht'),
+      );
+      expect(find.text('Shake it'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await _shake(tester, shakes);
+      expect(find.text('Lieber nicht'), findsOneWidget);
+    });
+
+    test('every text is there in English, German and Turkish', () {
+      List<String> all(SmileyfaceFeedbackTexts t) => [
+        t.title,
+        t.cancel,
+        t.send,
+        t.sending,
+        t.message,
+        t.hint,
+        t.undo,
+        t.dictate,
+        t.stopDictating,
+        t.listening,
+        t.speechUnavailable,
+        t.failed,
+        t.open,
+        t.close,
+        t.reset,
+        t.shakeTitle,
+        t.shakeBody,
+        t.smileyTitle,
+        t.smileyBody,
+        t.dontShowAgain,
+        t.gotIt,
+        t.anonymous,
+        t.signIn,
+        t.signOut,
+        t.signInTitle,
+        t.email,
+        t.sendCode,
+        t.codeSent,
+        t.code,
+        t.noAccount,
+        t.wrongCode,
+        t.notMember,
+        t.tooMany,
+        t.signInFailed,
+      ];
+      for (final texts in [
+        SmileyfaceFeedbackTexts.english,
+        SmileyfaceFeedbackTexts.german,
+        SmileyfaceFeedbackTexts.turkish,
+      ]) {
+        expect(all(texts).where((text) => text.trim().isEmpty), isEmpty);
+      }
+      expect(
+        SmileyfaceFeedbackTexts.forLanguage('de_CH'),
+        SmileyfaceFeedbackTexts.german,
+      );
+      expect(
+        SmileyfaceFeedbackTexts.forLanguage('TR'),
+        SmileyfaceFeedbackTexts.turkish,
+      );
+      expect(
+        SmileyfaceFeedbackTexts.forLanguage('pt-BR'),
+        SmileyfaceFeedbackTexts.english,
+      );
+    });
+  });
+
+  test("the colors are smileyface's, light and dark", () {
+    const light = FeedbackPalette.light;
+    const dark = FeedbackPalette.dark;
+    expect(
+      [light.background, light.surface, light.text, light.muted, light.line],
+      const [
+        Color(0xFFFBFAF6),
+        Color(0xFFFFFFFF),
+        Color(0xFF141414),
+        Color(0xFF5C5C62),
+        Color(0xFFE4DFD2),
+      ],
+    );
+    expect(
+      [dark.background, dark.surface, dark.text, dark.muted, dark.line],
+      const [
+        Color(0xFF0A0A0B),
+        Color(0xFF111113),
+        Color(0xFFEDEDEF),
+        Color(0xFFA1A1A6),
+        Color(0xFF232326),
+      ],
+    );
+    expect(
+      [light.accent, dark.accent],
+      const [Color(0xFFFFC93C), Color(0xFFFFC93C)],
+    );
   });
 }
 

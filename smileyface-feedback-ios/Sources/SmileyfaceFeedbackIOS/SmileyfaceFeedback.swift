@@ -18,7 +18,8 @@ extension View {
     ///   - stage: The stage of the app, e.g. staging.
     ///   - route: Where in the app the tester is, if the app tells.
     ///   - user: The signed-in user, if any.
-    ///   - texts: What the feedback says, English unless given.
+    ///   - texts: What the feedback says: the texts built in for the app's
+    ///     language, its `locale`, English, German or Turkish, unless given.
     ///   - intro: Whether the intro shows as the app opens, once each time it
     ///     starts, until the tester ticks "Don't show again".
     ///   - enableLogin: Whether testers sign in with their account of
@@ -31,7 +32,7 @@ extension View {
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
-        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
+        texts: SmileyfaceFeedbackTexts? = nil,
         intro: Bool = true,
         enableLogin: Bool = false
     ) -> some View {
@@ -49,17 +50,24 @@ struct FeedbackHost: ViewModifier {
     let stage: String
     let route: (@MainActor () -> String?)?
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
-    let texts: SmileyfaceFeedbackTexts
+    let texts: SmileyfaceFeedbackTexts?
     let intro: Bool
     let enableLogin: Bool
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var window = WindowHolder()
     @State private var shakes = ShakeDetector()
     @State private var presenter = FeedbackPresenter()
     @State private var showsIntro = false
     @State private var dontShowAgain = false
+
+    /// The language of the app's UI, e.g. de: its locale.
+    private var language: String { locale.language.languageCode?.identifier ?? "en" }
+
+    /// What the feedback says: the app's texts, else the ones of its language.
+    private var shownTexts: SmileyfaceFeedbackTexts { texts ?? .forLanguage(language) }
 
     func body(content: Content) -> some View {
         content
@@ -73,7 +81,8 @@ struct FeedbackHost: ViewModifier {
                             .onTapGesture(perform: closeIntro)
                             .accessibilityHidden(true)
                         ShakeIntro(
-                            texts: texts, palette: .of(scheme), dontShowAgain: $dontShowAgain, onGotIt: closeIntro
+                            texts: shownTexts, palette: .of(scheme), dontShowAgain: $dontShowAgain,
+                            onGotIt: closeIntro
                         )
                         .padding(16)
                     }
@@ -104,17 +113,20 @@ struct FeedbackHost: ViewModifier {
     private func open() {
         closeIntro()
         guard let window = window.window else { return }
-        let report = (stage: stage, route: route?() ?? "", user: user?())
+        let report = (stage: stage, route: route?() ?? "", user: user?(), language: language)
         let sender = FeedbackSender(url: url)
         let accounts = FeedbackAccounts(url: url)
         let enableLogin = enableLogin
-        presenter.present(over: window, texts: texts, accounts: accounts, enableLogin: enableLogin) { message, png in
+        presenter.present(over: window, texts: shownTexts, accounts: accounts, enableLogin: enableLogin) {
+            message, png in
             // The account signed in sends it, else the app's user.
             let account = enableLogin ? accounts.current() : nil
             let user =
                 account.map { SmileyfaceFeedbackUser(id: $0.account.id, email: $0.account.email) } ?? report.user
             return await sender.send(
-                .now(message: message, stage: report.stage, route: report.route, user: user),
+                .now(
+                    message: message, stage: report.stage, route: report.route, user: user,
+                    language: report.language),
                 screenshot: png, token: account?.token)
         }
     }

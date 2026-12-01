@@ -7,9 +7,9 @@ using Windows.UI;
 namespace Smileyface.Feedback;
 
 /// <summary>
-/// The look of smileyface.dev, apart from the app's theme: ink #141414, cream #FBFAF6, paper #FFFFFF, line #E6E3DA
-/// and yellow #FFC93C. Dark mode follows the dark sections of the website: ink background, cream text and yellow
-/// buttons.
+/// The look of smileyface, as smileyface-dev's tokens, apart from the app's theme: light is ink #141414 on cream
+/// #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the
+/// yellow #FFC93C of the smiley in both. Light or dark as the app's theme is, which follows the device.
 /// </summary>
 internal sealed record Palette(
     Color Background,
@@ -23,18 +23,26 @@ internal sealed record Palette(
     bool Dark)
 {
     public static readonly Color Accent = Rgb(0xFFC93C);
+
+    /// <summary>The ink of the smiley's face on the accent.</summary>
     public static readonly Color OnAccent = Rgb(0x141414);
 
     public static readonly Palette Light = new(
-        Rgb(0xFBFAF6), Rgb(0xFFFFFF), Rgb(0x141414), Rgb(0x6E6B62), Rgb(0xE6E3DA), Rgb(0x141414, 0x29),
-        Rgb(0x141414, 0x52), Rgb(0xD92D20), false);
+        Rgb(0xFBFAF6), Rgb(0xFFFFFF), Rgb(0x141414), Rgb(0x5C5C62), Rgb(0xE4DFD2), Rgb(0x141414, 0x29),
+        Rgb(0x0A0A0B, 0x52), Rgb(0xD92D20), false);
 
     public static readonly Palette DarkPalette = new(
-        Rgb(0x141414), Rgb(0x1E1D1B), Rgb(0xFBFAF6), Rgb(0xB8B4A8), Rgb(0x3A3833), Rgb(0x000000, 0x80),
-        Rgb(0x000000, 0x99), Rgb(0xFF6467), true);
+        Rgb(0x0A0A0B), Rgb(0x111113), Rgb(0xEDEDEF), Rgb(0xA1A1A6), Rgb(0x232326), Rgb(0x000000, 0x80),
+        Rgb(0x050506, 0x99), Rgb(0xFF6467), true);
 
-    /// <summary>The border of the message while it has the focus.</summary>
-    public Color Focus => Dark ? Accent : Rgb(0xD9A300);
+    /// <summary>The text of the buttons on the accent, Send and Got it.</summary>
+    public Color OnAccentText => Dark ? Rgb(0x0A0A0B) : Rgb(0x141414);
+
+    /// <summary>What stands on the error, e.g. the microphone while it listens.</summary>
+    public Color OnError => Dark ? Rgb(0x0A0A0B) : Rgb(0xFFFFFF);
+
+    /// <summary>The border of the message while it has the focus: the text's color, as smileyface's fields.</summary>
+    public Color Focus => Text;
 
     public static Palette Of(ElementTheme theme) => theme == ElementTheme.Dark ? DarkPalette : Light;
 

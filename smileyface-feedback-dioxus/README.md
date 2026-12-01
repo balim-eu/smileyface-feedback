@@ -9,10 +9,18 @@ The tester drags it anywhere in the window; a click takes a screenshot of the
 window, which zooms into a dialog in its middle, to draw on beside the
 message, typed or dictated.
 
-As the app opens, an intro in the middle of the window, over the dimmed app, says what the smiley does, with "Don't show
-again" and Got it: once each time the app starts, on the web once a session of the tab, until the tester ticks it. Where
-the tester drags the smiley stays for the next time; away from its corner, a badge at its bottom right puts it back. Beside the
-screenshot the message is as high as it, with the microphone and what went wrong or that it listens at its foot.
+As the app opens, an intro in the middle of the window, over the dimmed app,
+says what the smiley does, "Click the smiley to share feedback with your team,
+directly on smileyface.dev.", with "Don't show again" and Got it: once each
+time the app starts, on the web once a session of the tab, until the tester
+ticks it. Where the tester drags the smiley stays for the next time; away from
+its corner, a badge at its bottom right puts it back. Beside the screenshot the
+message is as high as it, with the microphone and what went wrong or that it
+listens at its foot.
+
+It speaks the language of the page, English, German or Turkish, and is light or
+dark as the device is, in the colors of smileyface: those of
+smileyface-feedback-web.
 
 ## Use
 
@@ -21,7 +29,7 @@ smileyface-feedback-web that the crate brings into the page:
 
 ```toml
 [dependencies]
-smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.4.0" }
+smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.5.0" }
 ```
 
 Put it where it lives as long as the app, e.g. in the layout of the router,
@@ -42,18 +50,18 @@ rsx! {
 }
 ```
 
-| Property       | Default                                                                  |
-| -------------- | ------------------------------------------------------------------------ |
-| `url`          | required: where the feedback is posted                                   |
-| `stage`        | `staging`                                                                |
-| `app_version`  | empty                                                                    |
-| `build_number` | empty                                                                    |
-| `route`        | the page's path, which only the web changes: the route of the router     |
-| `user`         | none: `SmileyfaceFeedbackUser { id, email }` of the signed-in user       |
-| `locale`       | the `lang` of the page: the language of the app, to dictate in           |
-| `texts`        | English: `SmileyfaceFeedbackTexts { title: …, ..Default::default() }`    |
-| `intro`        | true: the intro as the app opens; false leaves it out                    |
-| `enable_login` | false: Anonymous; true: testers sign in with their account of smileyface |
+| Property       | Default                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `url`          | required: where the feedback is posted                                                      |
+| `stage`        | `staging`                                                                                   |
+| `app_version`  | empty                                                                                       |
+| `build_number` | empty                                                                                       |
+| `route`        | the page's path, which only the web changes: the route of the router                        |
+| `user`         | none: `SmileyfaceFeedbackUser { id, email }` of the signed-in user                          |
+| `locale`       | the `lang` of the page: the language of the texts and to dictate in                         |
+| `texts`        | the language's: `SmileyfaceFeedbackTexts { title: …, ..SmileyfaceFeedbackTexts::german() }` |
+| `intro`        | true: the intro as the app opens; false leaves it out                                       |
+| `enable_login` | false: Anonymous; true: testers sign in with their account of smileyface                    |
 
 It posts what every package of smileyface-feedback posts, with `platform` the
 one the app was built for: `web`, `macos`, `windows`, `linux`, `ios` or

@@ -5,7 +5,10 @@ namespace Smileyface.Feedback;
 /// <param name="Email">The user's email address.</param>
 public sealed record SmileyfaceFeedbackUser(string? Id = null, string? Email = null);
 
-/// <summary>What the feedback says, English unless given.</summary>
+/// <summary>
+/// What the feedback says: <see cref="English"/>, <see cref="German"/>, <see cref="Turkish"/> or the app's own; the
+/// properties left out are English.
+/// </summary>
 public sealed record SmileyfaceFeedbackTexts
 {
     /// <summary>The title of the dialog, and of the smiley while the pointer is on it.</summary>
@@ -58,8 +61,7 @@ public sealed record SmileyfaceFeedbackTexts
 
     /// <summary>What the intro beside the smiley says.</summary>
     public string SmileyBody { get; init; } =
-        "Click the smiley in any window to tell us what should be different: draw on a screenshot, then write or say "
-        + "it. Drag it anywhere; the arrow at its bottom right puts it back.";
+        "Click the smiley to share feedback with your team, directly on smileyface.dev.";
 
     /// <summary>The checkbox of the intro that keeps it away from then on.</summary>
     public string DontShowAgain { get; init; } = "Don't show again";
@@ -105,4 +107,92 @@ public sealed record SmileyfaceFeedbackTexts
 
     /// <summary>What the sign-in says when it failed otherwise.</summary>
     public string SignInFailed { get; init; } = "Signing in failed. Try again.";
+
+    /// <summary>English, the texts of every language but German and Turkish.</summary>
+    public static SmileyfaceFeedbackTexts English { get; } = new();
+
+    /// <summary>German, smileyface's informal du.</summary>
+    public static SmileyfaceFeedbackTexts German { get; } = new()
+    {
+        Title = "Feedback",
+        Cancel = "Abbrechen",
+        Send = "Senden",
+        Sending = "Wird gesendet…",
+        Message = "Was soll anders sein?",
+        Hint = "Zeichne auf den Screenshot",
+        Undo = "Rückgängig",
+        Dictate = "Diktieren",
+        StopDictating = "Diktat beenden",
+        Listening = "Hört zu…",
+        SpeechUnavailable = "Spracherkennung ist nicht verfügbar.",
+        Failed = "Es konnte nicht gesendet werden. Versuch es noch mal.",
+        Open = "Feedback senden",
+        Close = "Schließen",
+        Reset = "Zurück in die Ecke",
+        SmileyTitle = "Feedback mit einem Klick",
+        SmileyBody = "Klick auf den Smiley und teile Feedback mit deinem Team, direkt auf smileyface.dev.",
+        DontShowAgain = "Nicht mehr anzeigen",
+        GotIt = "Verstanden",
+        Anonymous = "Anonym",
+        SignIn = "Anmelden",
+        SignOut = "Abmelden",
+        SignInTitle = "Mit deinem smileyface-Konto anmelden",
+        Email = "E-Mail",
+        SendCode = "Code senden",
+        CodeSent = "Gib den Code ein, den wir dir gemailt haben.",
+        Code = "Code",
+        NoAccount = "Zu dieser E-Mail gibt es kein smileyface-Konto.",
+        WrongCode = "Der Code ist falsch oder abgelaufen.",
+        NotMember = "Dieses Konto gehört nicht zu diesem Projekt. Bitte das Team, dich hinzuzufügen.",
+        TooMany = "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.",
+        SignInFailed = "Die Anmeldung hat nicht geklappt. Versuch es noch einmal.",
+    };
+
+    /// <summary>Turkish, smileyface's informal sen.</summary>
+    public static SmileyfaceFeedbackTexts Turkish { get; } = new()
+    {
+        Title = "Geri bildirim",
+        Cancel = "İptal",
+        Send = "Gönder",
+        Sending = "Gönderiliyor…",
+        Message = "Ne farklı olmalı?",
+        Hint = "Ekran görüntüsünün üzerine çiz",
+        Undo = "Geri al",
+        Dictate = "Dikte et",
+        StopDictating = "Dikteyi durdur",
+        Listening = "Dinleniyor…",
+        SpeechUnavailable = "Konuşma tanıma kullanılamıyor.",
+        Failed = "Gönderilemedi. Tekrar dene.",
+        Open = "Geri bildirim gönder",
+        Close = "Kapat",
+        Reset = "Köşeye geri",
+        SmileyTitle = "Tek tıkla geri bildirim",
+        SmileyBody = "Gülen yüze tıkla, geri bildirimini doğrudan smileyface.dev'de ekibinle paylaş.",
+        DontShowAgain = "Bir daha gösterme",
+        GotIt = "Anladım",
+        Anonymous = "Anonim",
+        SignIn = "Giriş yap",
+        SignOut = "Çıkış yap",
+        SignInTitle = "smileyface hesabınla giriş yap",
+        Email = "E-posta",
+        SendCode = "Kod gönder",
+        CodeSent = "Sana e-postayla gönderdiğimiz kodu gir.",
+        Code = "Kod",
+        NoAccount = "Bu e-postayla bir smileyface hesabı yok.",
+        WrongCode = "Kod yanlış ya da süresi dolmuş.",
+        NotMember = "Bu hesap bu projeye dahil değil. Ekibe seni eklemesini söyle.",
+        TooMany = "Çok fazla deneme. Birkaç dakika bekle, sonra tekrar dene.",
+        SignInFailed = "Giriş yapılamadı. Tekrar dene.",
+    };
+
+    /// <summary>
+    /// The texts built in for a language, e.g. <c>de-AT</c> or <c>tr</c>: by its first subtag, English for any other.
+    /// </summary>
+    public static SmileyfaceFeedbackTexts ForLanguage(string language) =>
+        language.Split('-', '_')[0].ToLowerInvariant() switch
+        {
+            "de" => German,
+            "tr" => Turkish,
+            _ => English,
+        };
 }

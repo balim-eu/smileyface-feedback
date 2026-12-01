@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke as Line
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -456,7 +455,7 @@ private fun MessageField(session: FeedbackSession, hint: String, modifier: Modif
 @Composable
 private fun MicButton(listening: Boolean, enabled: Boolean, label: String, onClick: () -> Unit) {
     val palette = Palette.current()
-    val color = if (listening) Color.White else palette.text.copy(alpha = if (enabled) 1f else 0.35f)
+    val color = if (listening) palette.onError else palette.text.copy(alpha = if (enabled) 1f else 0.35f)
     Box(
         Modifier
             .size(DpSize(44.dp, 44.dp))
@@ -529,7 +528,7 @@ internal fun SendButton(label: String, enabled: Boolean, onClick: () -> Unit, mo
     val palette = Palette.current()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val fill = if (pressed) lerp(palette.accent, Color.White, 0.25f) else palette.accent
+    val fill = if (pressed) palette.accentPressed else palette.accent
     BasicText(
         label,
         modifier = modifier

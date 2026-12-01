@@ -1,5 +1,5 @@
 #if os(macOS)
-/// What the feedback says, English unless given.
+/// What the feedback says: `english`, `german`, `turkish` or the app's own.
 public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
     /// The title of the dialog, and of the smiley while the pointer is on it.
     public var title: String
@@ -83,9 +83,7 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         close: String = "Close",
         reset: String = "Back to the corner",
         smileyTitle: String = "Feedback, one click away",
-        smileyBody: String =
-            "Click the smiley in any window to tell us what should be different: draw on a screenshot, then write or "
-            + "say it. Drag it anywhere; the arrow at its bottom right puts it back.",
+        smileyBody: String = "Click the smiley to share feedback with your team, directly on smileyface.dev.",
         dontShowAgain: String = "Don't show again",
         gotIt: String = "Got it",
         anonymous: String = "Anonymous",
@@ -134,6 +132,90 @@ public struct SmileyfaceFeedbackTexts: Sendable, Equatable {
         self.notMember = notMember
         self.tooMany = tooMany
         self.signInFailed = signInFailed
+    }
+
+    /// English, the texts of every language but German and Turkish.
+    public static let english = SmileyfaceFeedbackTexts()
+
+    /// German, smileyface's informal du.
+    public static let german = SmileyfaceFeedbackTexts(
+        title: "Feedback",
+        cancel: "Abbrechen",
+        send: "Senden",
+        sending: "Wird gesendet…",
+        message: "Was soll anders sein?",
+        hint: "Zeichne auf den Screenshot",
+        undo: "Rückgängig",
+        dictate: "Diktieren",
+        stopDictating: "Diktat beenden",
+        listening: "Hört zu…",
+        speechUnavailable: "Spracherkennung ist nicht verfügbar.",
+        failed: "Es konnte nicht gesendet werden. Versuch es noch mal.",
+        open: "Feedback senden",
+        close: "Schließen",
+        reset: "Zurück in die Ecke",
+        smileyTitle: "Feedback mit einem Klick",
+        smileyBody: "Klick auf den Smiley und teile Feedback mit deinem Team, direkt auf smileyface.dev.",
+        dontShowAgain: "Nicht mehr anzeigen",
+        gotIt: "Verstanden",
+        anonymous: "Anonym",
+        signIn: "Anmelden",
+        signOut: "Abmelden",
+        signInTitle: "Mit deinem smileyface-Konto anmelden",
+        email: "E-Mail",
+        sendCode: "Code senden",
+        codeSent: "Gib den Code ein, den wir dir gemailt haben.",
+        code: "Code",
+        noAccount: "Zu dieser E-Mail gibt es kein smileyface-Konto.",
+        wrongCode: "Der Code ist falsch oder abgelaufen.",
+        notMember: "Dieses Konto gehört nicht zu diesem Projekt. Bitte das Team, dich hinzuzufügen.",
+        tooMany: "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.",
+        signInFailed: "Die Anmeldung hat nicht geklappt. Versuch es noch einmal."
+    )
+
+    /// Turkish, smileyface's informal sen.
+    public static let turkish = SmileyfaceFeedbackTexts(
+        title: "Geri bildirim",
+        cancel: "İptal",
+        send: "Gönder",
+        sending: "Gönderiliyor…",
+        message: "Ne farklı olmalı?",
+        hint: "Ekran görüntüsünün üzerine çiz",
+        undo: "Geri al",
+        dictate: "Dikte et",
+        stopDictating: "Dikteyi durdur",
+        listening: "Dinleniyor…",
+        speechUnavailable: "Konuşma tanıma kullanılamıyor.",
+        failed: "Gönderilemedi. Tekrar dene.",
+        open: "Geri bildirim gönder",
+        close: "Kapat",
+        reset: "Köşeye geri",
+        smileyTitle: "Tek tıkla geri bildirim",
+        smileyBody: "Gülen yüze tıkla, geri bildirimini doğrudan smileyface.dev'de ekibinle paylaş.",
+        dontShowAgain: "Bir daha gösterme",
+        gotIt: "Anladım",
+        anonymous: "Anonim",
+        signIn: "Giriş yap",
+        signOut: "Çıkış yap",
+        signInTitle: "smileyface hesabınla giriş yap",
+        email: "E-posta",
+        sendCode: "Kod gönder",
+        codeSent: "Sana e-postayla gönderdiğimiz kodu gir.",
+        code: "Kod",
+        noAccount: "Bu e-postayla bir smileyface hesabı yok.",
+        wrongCode: "Kod yanlış ya da süresi dolmuş.",
+        notMember: "Bu hesap bu projeye dahil değil. Ekibe seni eklemesini söyle.",
+        tooMany: "Çok fazla deneme. Birkaç dakika bekle, sonra tekrar dene.",
+        signInFailed: "Giriş yapılamadı. Tekrar dene."
+    )
+
+    /// The texts built in for a language, e.g. `de-AT` or `tr`: by its first subtag, English for any other.
+    public static func forLanguage(_ language: String) -> SmileyfaceFeedbackTexts {
+        switch language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first?.lowercased() {
+        case "de": german
+        case "tr": turkish
+        default: english
+        }
     }
 }
 #endif

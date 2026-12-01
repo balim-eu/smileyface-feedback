@@ -18,7 +18,8 @@ extension View {
     ///   - stage: The stage of the app, e.g. staging.
     ///   - route: Where in the app the tester is, if the app tells.
     ///   - user: The signed-in user, if any.
-    ///   - texts: What the feedback says, English unless given.
+    ///   - texts: What the feedback says: the texts built in for the app's
+    ///     language, its `locale`, English, German or Turkish, unless given.
     ///   - intro: Whether the intro shows beside the smiley as the app
     ///     opens, once each time it starts, until the tester ticks "Don't
     ///     show again".
@@ -32,7 +33,7 @@ extension View {
         stage: String = "staging",
         route: (@MainActor () -> String?)? = nil,
         user: (@MainActor () -> SmileyfaceFeedbackUser?)? = nil,
-        texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
+        texts: SmileyfaceFeedbackTexts? = nil,
         intro: Bool = true,
         enableLogin: Bool = false
     ) -> some View {
@@ -49,11 +50,12 @@ struct FeedbackHost: ViewModifier {
     let stage: String
     let route: (@MainActor () -> String?)?
     let user: (@MainActor () -> SmileyfaceFeedbackUser?)?
-    let texts: SmileyfaceFeedbackTexts
+    let texts: SmileyfaceFeedbackTexts?
     let intro: Bool
     let enableLogin: Bool
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var window = WindowHolder()
     @State private var place = SmileyPlace()
@@ -64,8 +66,15 @@ struct FeedbackHost: ViewModifier {
     @State private var dontShowAgain = false
     @Namespace private var zoom
 
+    /// The language of the app's UI, e.g. de: its locale.
+    private var language: String { locale.language.languageCode?.identifier ?? "en" }
+
+    /// What the feedback says: the app's texts, else the ones of its language.
+    private var shownTexts: SmileyfaceFeedbackTexts { texts ?? .forLanguage(language) }
+
     func body(content: Content) -> some View {
         let palette = Palette.of(scheme)
+        let texts = shownTexts
         content
             .background(WindowReader(holder: window))
             .overlay {
@@ -120,7 +129,7 @@ struct FeedbackHost: ViewModifier {
             try? await Task.sleep(for: .milliseconds(50))
             defer { hidden = false }
             guard let screenshot = capture(window) else { return }
-            let report = (stage: stage, route: route?() ?? "", user: user?())
+            let report = (stage: stage, route: route?() ?? "", user: user?(), language: language)
             let sender = FeedbackSender(url: url)
             let accounts = enableLogin ? FeedbackAccounts(url: url) : nil
             session = FeedbackSession(screenshot: screenshot) { message, png in
@@ -129,7 +138,9 @@ struct FeedbackHost: ViewModifier {
                 let user =
                     account.map { SmileyfaceFeedbackUser(id: $0.account.id, email: $0.account.email) } ?? report.user
                 return await sender.send(
-                    .now(message: message, stage: report.stage, route: report.route, user: user),
+                    .now(
+                        message: message, stage: report.stage, route: report.route, user: user,
+                        language: report.language),
                     screenshot: png, token: account?.token)
             }
             try? await Task.sleep(for: .milliseconds(16))

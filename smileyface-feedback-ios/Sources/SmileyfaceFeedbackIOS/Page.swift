@@ -277,7 +277,7 @@ struct Composer: View {
                 } label: {
                     Image(systemName: session.dictation.listening ? "stop.fill" : "mic")
                         .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(session.dictation.listening ? .white : palette.text)
+                        .foregroundStyle(session.dictation.listening ? palette.onError : palette.text)
                         .frame(width: 44, height: 44)
                         .background(
                             Circle()
@@ -324,7 +324,7 @@ struct SendButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let fill = configuration.isPressed ? palette.accent.mix(with: .white, by: 0.25) : palette.accent
+        let fill = configuration.isPressed ? palette.accentPressed : palette.accent
         configuration.label
             .font(Fonts.text(15, .bold))
             .foregroundStyle(palette.onAccent)

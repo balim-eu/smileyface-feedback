@@ -28,13 +28,14 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-/** What the feedback says, English unless given. */
+/** What the feedback says: [English], [German], [Turkish] or the app's own; the fields left out are English. */
 @Immutable
 public data class SmileyfaceFeedbackTexts(
     /** The title of the page. */
@@ -64,8 +65,7 @@ public data class SmileyfaceFeedbackTexts(
     /** The title of the intro, which shows as the app opens. */
     val shakeTitle: String = "Shake it",
     /** What the intro says. */
-    val shakeBody: String =
-        "Shake your device on any screen to tell us what should be different: draw on a screenshot, then write or say it.",
+    val shakeBody: String = "Shake your device to share feedback with your team, directly on smileyface.dev.",
     /** The checkbox of the intro that keeps it away from then on. */
     val dontShowAgain: String = "Don't show again",
     /** The button that closes the intro. */
@@ -96,7 +96,86 @@ public data class SmileyfaceFeedbackTexts(
     val tooMany: String = "Too many tries. Wait a few minutes, then try again.",
     /** What the sign-in says when it failed otherwise. */
     val signInFailed: String = "Signing in failed. Try again.",
-)
+) {
+    public companion object {
+        /** English, the texts of every language but German and Turkish. */
+        public val English: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts()
+
+        /** German, smileyface's informal du. */
+        public val German: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(
+            title = "Feedback",
+            cancel = "Abbrechen",
+            send = "Senden",
+            sending = "Wird gesendet…",
+            message = "Was soll anders sein?",
+            hint = "Zeichne auf den Screenshot",
+            undo = "Rückgängig",
+            dictate = "Diktieren",
+            stopDictating = "Diktat beenden",
+            listening = "Hört zu…",
+            speechUnavailable = "Spracherkennung ist nicht verfügbar.",
+            failed = "Es konnte nicht gesendet werden. Versuch es noch mal.",
+            shakeTitle = "Einfach schütteln",
+            shakeBody = "Schüttel dein Gerät und teile Feedback mit deinem Team, direkt auf smileyface.dev.",
+            dontShowAgain = "Nicht mehr anzeigen",
+            gotIt = "Verstanden",
+            anonymous = "Anonym",
+            signIn = "Anmelden",
+            signOut = "Abmelden",
+            signInTitle = "Mit deinem smileyface-Konto anmelden",
+            email = "E-Mail",
+            sendCode = "Code senden",
+            codeSent = "Gib den Code ein, den wir dir gemailt haben.",
+            code = "Code",
+            noAccount = "Zu dieser E-Mail gibt es kein smileyface-Konto.",
+            wrongCode = "Der Code ist falsch oder abgelaufen.",
+            notMember = "Dieses Konto gehört nicht zu diesem Projekt. Bitte das Team, dich hinzuzufügen.",
+            tooMany = "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.",
+            signInFailed = "Die Anmeldung hat nicht geklappt. Versuch es noch einmal.",
+        )
+
+        /** Turkish, smileyface's informal sen. */
+        public val Turkish: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(
+            title = "Geri bildirim",
+            cancel = "İptal",
+            send = "Gönder",
+            sending = "Gönderiliyor…",
+            message = "Ne farklı olmalı?",
+            hint = "Ekran görüntüsünün üzerine çiz",
+            undo = "Geri al",
+            dictate = "Dikte et",
+            stopDictating = "Dikteyi durdur",
+            listening = "Dinleniyor…",
+            speechUnavailable = "Konuşma tanıma kullanılamıyor.",
+            failed = "Gönderilemedi. Tekrar dene.",
+            shakeTitle = "Salla",
+            shakeBody = "Cihazını salla, geri bildirimini doğrudan smileyface.dev'de ekibinle paylaş.",
+            dontShowAgain = "Bir daha gösterme",
+            gotIt = "Anladım",
+            anonymous = "Anonim",
+            signIn = "Giriş yap",
+            signOut = "Çıkış yap",
+            signInTitle = "smileyface hesabınla giriş yap",
+            email = "E-posta",
+            sendCode = "Kod gönder",
+            codeSent = "Sana e-postayla gönderdiğimiz kodu gir.",
+            code = "Kod",
+            noAccount = "Bu e-postayla bir smileyface hesabı yok.",
+            wrongCode = "Kod yanlış ya da süresi dolmuş.",
+            notMember = "Bu hesap bu projeye dahil değil. Ekibe seni eklemesini söyle.",
+            tooMany = "Çok fazla deneme. Birkaç dakika bekle, sonra tekrar dene.",
+            signInFailed = "Giriş yapılamadı. Tekrar dene.",
+        )
+
+        /** The texts built in for [language], e.g. `de-AT` or `tr`: by its first subtag, English for any other. */
+        public fun forLanguage(language: String): SmileyfaceFeedbackTexts =
+            when (language.split('-', '_').first().lowercase()) {
+                "de" -> German
+                "tr" -> Turkish
+                else -> English
+            }
+    }
+}
 
 /**
  * Lets testers send feedback on what [content] shows, from any screen.
@@ -110,7 +189,8 @@ public data class SmileyfaceFeedbackTexts(
  * @param stage The stage of the app, e.g. staging.
  * @param route Where in the app the tester is, if the app tells.
  * @param user The signed-in user, if any.
- * @param texts What the feedback says.
+ * @param texts What the feedback says: the texts built in for the app's language, English, German or Turkish, unless
+ *   given.
  * @param shakes What opens the feedback besides shaking the device.
  * @param intro Whether the intro shows as the app opens, once each time it starts, until the tester ticks "Don't show
  *   again".
@@ -125,7 +205,7 @@ public fun SmileyfaceFeedback(
     stage: String = "staging",
     route: () -> String? = { null },
     user: () -> SmileyfaceFeedbackUser? = { null },
-    texts: SmileyfaceFeedbackTexts = SmileyfaceFeedbackTexts(),
+    texts: SmileyfaceFeedbackTexts? = null,
     shakes: Flow<Unit>? = null,
     intro: Boolean = true,
     enableLogin: Boolean = false,
@@ -145,6 +225,9 @@ public fun SmileyfaceFeedback(
     val currentEnableLogin by rememberUpdatedState(enableLogin)
     var showsIntro by remember { mutableStateOf(false) }
     var dontShowAgain by remember { mutableStateOf(false) }
+    // The app's texts, else the ones of the language of its configuration, which follows its own language too.
+    val language = LocalConfiguration.current.locales[0].language
+    val shown = texts ?: SmileyfaceFeedbackTexts.forLanguage(language)
 
     LaunchedEffect(Unit) {
         if (intro && store.introDue) {
@@ -210,7 +293,7 @@ public fun SmileyfaceFeedback(
                 contentAlignment = Alignment.Center,
             ) {
                 ShakeIntro(
-                    texts = texts,
+                    texts = shown,
                     dontShowAgain = dontShowAgain,
                     onDontShowAgain = { dontShowAgain = it },
                     onGotIt = closeIntro,
@@ -222,8 +305,8 @@ public fun SmileyfaceFeedback(
         session?.let { current ->
             FeedbackPage(
                 current,
-                texts,
-                account = { AccountPanel(accounts, enableLogin, texts) },
+                shown,
+                account = { AccountPanel(accounts, enableLogin, shown) },
                 onClose = { session = null },
             )
         }

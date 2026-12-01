@@ -222,7 +222,7 @@ internal sealed partial class FeedbackDialog : Grid
         _cancel.Click += (_, _) => Close();
         _send = Buttons.Make(_buttons, texts.Send);
         _send.Background = Palette.Brush(Palette.Accent);
-        _send.Foreground = Palette.Brush(Palette.OnAccent);
+        _send.Foreground = Palette.Brush(palette.OnAccentText);
         _send.BorderBrush = Palette.Brush(palette.Dark ? Palette.Accent : palette.Text);
         _send.BorderThickness = new Thickness(2);
         _send.CornerRadius = new CornerRadius(999);
@@ -623,7 +623,7 @@ internal sealed partial class FeedbackDialog : Grid
         _send.IsEnabled = CanSend;
         var listening = _dictation.Listening;
         _micIcon.Glyph = listening ? "" : "";
-        _mic.Foreground = Palette.Brush(listening ? Microsoft.UI.Colors.White : _palette.Text);
+        _mic.Foreground = Palette.Brush(listening ? _palette.OnError : _palette.Text);
         _mic.Background = Palette.Brush(listening ? _palette.Error : Microsoft.UI.Colors.Transparent);
         _mic.IsEnabled = !_sending;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(

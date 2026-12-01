@@ -10,9 +10,9 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * The look of smileyface.dev, apart from the app's theme: ink #141414, cream #FBFAF6, paper #FFFFFF, line #E6E3DA
- * and yellow #FFC93C. Dark mode follows the dark sections of the website: ink background, cream text and yellow
- * buttons.
+ * The look of smileyface, as smileyface-dev's tokens, apart from the app's theme: light is ink #141414 on cream
+ * #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the
+ * yellow #FFC93C of the smiley in both. Light or dark as the device is.
  */
 @Immutable
 internal data class Palette(
@@ -25,32 +25,41 @@ internal data class Palette(
     /** Over the app behind the intro. */
     val barrier: Color,
     val error: Color,
+    /** What stands on [error], e.g. the microphone while it listens. */
+    val onError: Color,
+    /** What stands on [accent]. */
+    val onAccent: Color,
     val dark: Boolean,
     val accent: Color = Color(0xFFFFC93C),
-    val onAccent: Color = Color(0xFF141414),
+    /** The accent while Send is pressed. */
+    val accentPressed: Color = Color(0xFFFFD76A),
 ) {
     companion object {
         val Light = Palette(
             background = Color(0xFFFBFAF6),
             surface = Color(0xFFFFFFFF),
             text = Color(0xFF141414),
-            muted = Color(0xFF6E6B62),
-            line = Color(0xFFE6E3DA),
+            muted = Color(0xFF5C5C62),
+            line = Color(0xFFE4DFD2),
             shadow = Color(0x29141414),
-            barrier = Color(0x52141414),
+            barrier = Color(0x520A0A0B),
             error = Color(0xFFD92D20),
+            onError = Color(0xFFFFFFFF),
+            onAccent = Color(0xFF141414),
             dark = false,
         )
 
         val Dark = Palette(
-            background = Color(0xFF141414),
-            surface = Color(0xFF1E1D1B),
-            text = Color(0xFFFBFAF6),
-            muted = Color(0xFFB8B4A8),
-            line = Color(0xFF3A3833),
+            background = Color(0xFF0A0A0B),
+            surface = Color(0xFF111113),
+            text = Color(0xFFEDEDEF),
+            muted = Color(0xFFA1A1A6),
+            line = Color(0xFF232326),
             shadow = Color(0x80000000),
-            barrier = Color(0x99000000),
+            barrier = Color(0x99050506),
             error = Color(0xFFFF6467),
+            onError = Color(0xFF0A0A0B),
+            onAccent = Color(0xFF0A0A0B),
             dark = true,
         )
 

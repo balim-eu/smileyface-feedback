@@ -1,4 +1,4 @@
-/** What the feedback says, English unless given. */
+/** What the feedback says: the texts of the app's language unless given. */
 export interface SmileyfaceFeedbackTexts {
 	/** The title of the dialog, and of the smiley while the pointer is on it. */
 	title: string;
@@ -66,6 +66,7 @@ export interface SmileyfaceFeedbackTexts {
 	signInFailed: string;
 }
 
+/** English, the texts of every language but German and Turkish. */
 export const englishTexts: SmileyfaceFeedbackTexts = {
 	title: 'Feedback',
 	cancel: 'Cancel',
@@ -83,8 +84,7 @@ export const englishTexts: SmileyfaceFeedbackTexts = {
 	close: 'Close',
 	reset: 'Back to the corner',
 	smileyTitle: 'Feedback, one click away',
-	smileyBody:
-		'Click the smiley on any page to tell us what should be different: draw on a screenshot, then write or say it. Drag it anywhere; the arrow at its bottom right puts it back.',
+	smileyBody: 'Click the smiley to share feedback with your team, directly on smileyface.dev.',
 	dontShowAgain: "Don't show again",
 	gotIt: 'Got it',
 	anonymous: 'Anonymous',
@@ -101,3 +101,87 @@ export const englishTexts: SmileyfaceFeedbackTexts = {
 	tooMany: 'Too many tries. Wait a few minutes, then try again.',
 	signInFailed: 'Signing in failed. Try again.'
 };
+
+/** German, smileyface's informal du. */
+export const germanTexts: SmileyfaceFeedbackTexts = {
+	title: 'Feedback',
+	cancel: 'Abbrechen',
+	send: 'Senden',
+	sending: 'Wird gesendet…',
+	message: 'Was soll anders sein?',
+	hint: 'Zeichne auf den Screenshot',
+	undo: 'Rückgängig',
+	dictate: 'Diktieren',
+	stopDictating: 'Diktat beenden',
+	listening: 'Hört zu…',
+	speechUnavailable: 'Spracherkennung ist nicht verfügbar.',
+	failed: 'Es konnte nicht gesendet werden. Versuch es noch mal.',
+	open: 'Feedback senden',
+	close: 'Schließen',
+	reset: 'Zurück in die Ecke',
+	smileyTitle: 'Feedback mit einem Klick',
+	smileyBody: 'Klick auf den Smiley und teile Feedback mit deinem Team, direkt auf smileyface.dev.',
+	dontShowAgain: 'Nicht mehr anzeigen',
+	gotIt: 'Verstanden',
+	anonymous: 'Anonym',
+	signIn: 'Anmelden',
+	signOut: 'Abmelden',
+	signInTitle: 'Mit deinem smileyface-Konto anmelden',
+	email: 'E-Mail',
+	sendCode: 'Code senden',
+	codeSent: 'Gib den Code ein, den wir dir gemailt haben.',
+	code: 'Code',
+	noAccount: 'Zu dieser E-Mail gibt es kein smileyface-Konto.',
+	wrongCode: 'Der Code ist falsch oder abgelaufen.',
+	notMember: 'Dieses Konto gehört nicht zu diesem Projekt. Bitte das Team, dich hinzuzufügen.',
+	tooMany: 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.',
+	signInFailed: 'Die Anmeldung hat nicht geklappt. Versuch es noch einmal.'
+};
+
+/** Turkish, smileyface's informal sen. */
+export const turkishTexts: SmileyfaceFeedbackTexts = {
+	title: 'Geri bildirim',
+	cancel: 'İptal',
+	send: 'Gönder',
+	sending: 'Gönderiliyor…',
+	message: 'Ne farklı olmalı?',
+	hint: 'Ekran görüntüsünün üzerine çiz',
+	undo: 'Geri al',
+	dictate: 'Dikte et',
+	stopDictating: 'Dikteyi durdur',
+	listening: 'Dinleniyor…',
+	speechUnavailable: 'Konuşma tanıma kullanılamıyor.',
+	failed: 'Gönderilemedi. Tekrar dene.',
+	open: 'Geri bildirim gönder',
+	close: 'Kapat',
+	reset: 'Köşeye geri',
+	smileyTitle: 'Tek tıkla geri bildirim',
+	smileyBody: "Gülen yüze tıkla, geri bildirimini doğrudan smileyface.dev'de ekibinle paylaş.",
+	dontShowAgain: 'Bir daha gösterme',
+	gotIt: 'Anladım',
+	anonymous: 'Anonim',
+	signIn: 'Giriş yap',
+	signOut: 'Çıkış yap',
+	signInTitle: 'smileyface hesabınla giriş yap',
+	email: 'E-posta',
+	sendCode: 'Kod gönder',
+	codeSent: 'Sana e-postayla gönderdiğimiz kodu gir.',
+	code: 'Kod',
+	noAccount: 'Bu e-postayla bir smileyface hesabı yok.',
+	wrongCode: 'Kod yanlış ya da süresi dolmuş.',
+	notMember: 'Bu hesap bu projeye dahil değil. Ekibe seni eklemesini söyle.',
+	tooMany: 'Çok fazla deneme. Birkaç dakika bekle, sonra tekrar dene.',
+	signInFailed: 'Giriş yapılamadı. Tekrar dene.'
+};
+
+/** The texts built in for a language, e.g. `de-AT` or `tr`: by its first subtag, English for any other. */
+export function textsForLanguage(language: string): SmileyfaceFeedbackTexts {
+	switch (language.split(/[-_]/)[0]!.toLowerCase()) {
+		case 'de':
+			return germanTexts;
+		case 'tr':
+			return turkishTexts;
+		default:
+			return englishTexts;
+	}
+}

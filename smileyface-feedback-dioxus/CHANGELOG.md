@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- smileyface-feedback-web 0.5.0: the colors of smileyface-dev, light or dark as the device is, the page's language, English, German or Turkish, and the intro in a line.
+- `texts` is optional: without it, the texts of the page's language or `locale`. `SmileyfaceFeedbackTexts::english()`, `german()`, `turkish()` and `for_language()` give the built-in ones; `Default` is English.
+
 ## 0.4.0
 
 - smileyface-feedback-web 0.4.0: who sends the feedback, above the message, Anonymous or with the property `enable_login` the tester's account of smileyface, signed in with a code by email.

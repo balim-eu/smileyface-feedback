@@ -25,13 +25,23 @@ other package is taken from its folder.
 ## What every package does
 
 As the app opens, an intro in the middle of the screen or the window, over the
-dimmed app, says what to do: to shake phones and tablets, to click the smiley
-on desktops and the web. It has "Don't show again" and Got it, and shows once
-each time the app starts, on the web once a session of the tab, until the
-tester ticks it; the option `intro` of each package leaves it out. Where the
-tester drags the smiley stays for the next time; away from its corner, a badge
-at its bottom right puts it back. An empty feedback URL keeps the feedback there all the
+dimmed app, says it in a line: "Click the smiley to share feedback with your
+team, directly on smileyface.dev.", on phones and tablets "Shake your device
+…". It has "Don't show again" and Got it, and shows once each time the
+app starts, on the web once a session of the tab, until the tester ticks it;
+the option `intro` of each package leaves it out. Where the tester drags the
+smiley stays for the next time; away from its corner, a badge at its bottom
+right puts it back. An empty feedback URL keeps the feedback there all the
 same, and sending it fails.
+
+It speaks the language of the app: English, German and Turkish are built in,
+picked by the language the app's UI shows, else the device's, else English.
+The texts an app gives win, all of them or, on the web, the ones it gives;
+each package has the three sets and a lookup by language to start from. It
+is light or dark as the device is, and switches with it while it is open (on
+Windows the dialog the next time it opens), in the colors of smileyface: light is ink #141414 on cream #FBFAF6 with white
+cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and
+line #232326, and the yellow #FFC93C of the smiley in both.
 
 Above the message the feedback shows who sends it: Anonymous, unless the
 option `enableLogin` of each package, false unless given, lets testers sign

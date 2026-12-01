@@ -1,4 +1,4 @@
-/** What the feedback says, English unless given. */
+/** What the feedback says: the texts of the app's language unless given. */
 export interface SmileyfaceFeedbackTexts {
     /** The title of the dialog, and of the smiley while the pointer is on it. */
     title: string;
@@ -65,4 +65,11 @@ export interface SmileyfaceFeedbackTexts {
     /** What the sign-in says when it failed otherwise. */
     signInFailed: string;
 }
+/** English, the texts of every language but German and Turkish. */
 export declare const englishTexts: SmileyfaceFeedbackTexts;
+/** German, smileyface's informal du. */
+export declare const germanTexts: SmileyfaceFeedbackTexts;
+/** Turkish, smileyface's informal sen. */
+export declare const turkishTexts: SmileyfaceFeedbackTexts;
+/** The texts built in for a language, e.g. `de-AT` or `tr`: by its first subtag, English for any other. */
+export declare function textsForLanguage(language: string): SmileyfaceFeedbackTexts;
