@@ -166,7 +166,9 @@ export class FeedbackDialog {
 		this.dialog.showModal();
 		this.render();
 		void this.transition(true).then(() => {
-			if (!this.closing) this.textarea.focus({ preventScroll: true });
+			// The message is what the tester starts with, but on a touch screen not before they tap it: its keyboard would
+			// cover the screenshot.
+			if (!this.closing && !touchScreen()) this.textarea.focus({ preventScroll: true });
 		});
 	}
 
@@ -468,4 +470,9 @@ function icon(viewBox: string, ...shapes: [string, Record<string, string>][]): S
 		svg.append(shape);
 	}
 	return svg;
+}
+
+/** Whether the tester has a touch screen and no mouse, a phone's or a tablet's. */
+function touchScreen(): boolean {
+	return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 }

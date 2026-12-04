@@ -20,7 +20,8 @@ struct ShakeIntro: View {
                     .foregroundStyle(palette.onAccent)
                     .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 1.6)), isActive: !reduceMotion)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(palette.accent))
+                    // The square of smileyface's logo, its corners 0.2237 of its side.
+                    .background(RoundedRectangle(cornerRadius: 44 * 0.2237, style: .continuous).fill(palette.accent))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(texts.shakeTitle)

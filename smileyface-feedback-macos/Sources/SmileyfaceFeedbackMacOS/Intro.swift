@@ -73,25 +73,14 @@ struct IntroCard: View {
     }
 }
 
-/// The smiley as it is over the window, the picture of the intro.
+/// The smiley as it is over the window, the picture of the intro: the logo of
+/// smileyface.
 struct SmileyPicture: View {
     var body: some View {
         Canvas { context, size in
-            let s = size.width / 48
-            let ink = Color(hex: 0x141414)
-            let face = Path(ellipseIn: CGRect(x: 2 * s, y: 2 * s, width: 44 * s, height: 44 * s))
-            context.fill(face, with: .color(Color(hex: 0xFFC93C)))
-            context.stroke(face, with: .color(ink), lineWidth: 2 * s)
-            for x in [16.3, 31.7] {
-                context.fill(
-                    Path(ellipseIn: CGRect(x: (x - 2.2) * s, y: 15.6 * s, width: 4.4 * s, height: 7.2 * s)),
-                    with: .color(ink))
-            }
-            var smile = Path()
-            smile.addArc(
-                center: CGPoint(x: 24 * s, y: 22.8 * s), radius: 12.5 * s, startAngle: .radians(0.2 * .pi),
-                endAngle: .radians(0.8 * .pi), clockwise: false)
-            context.stroke(smile, with: .color(ink), style: StrokeStyle(lineWidth: 2.9 * s, lineCap: .round))
+            let square = CGRect(origin: .zero, size: size)
+            context.fill(Logo.square(square), with: .color(Logo.yellow))
+            Logo.drawFace(in: &context, rect: square)
         }
     }
 }

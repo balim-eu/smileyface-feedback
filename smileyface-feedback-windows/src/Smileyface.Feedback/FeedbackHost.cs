@@ -210,7 +210,7 @@ internal sealed partial class FeedbackHost : Grid
     private void Place()
     {
         var (x, y) = _place.Center(ActualWidth, ActualHeight);
-        const double half = SmileyPlace.Diameter / 2;
+        const double half = SmileyPlace.Side / 2;
         Canvas.SetLeft(_smiley, x - half);
         Canvas.SetTop(_smiley, y - half);
         var right = x > ActualWidth / 2;
@@ -240,38 +240,14 @@ internal sealed partial class FeedbackHost : Grid
         _introLayer.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>The smiley as it is over the window, the picture of the intro.</summary>
-    private static Canvas SmileyPicture()
+    /// <summary>The smiley as it is over the window, the picture of the intro: the logo of smileyface.</summary>
+    private static Grid SmileyPicture()
     {
-        var ink = Palette.Brush(Palette.OnAccent);
-        var picture = new Canvas { Width = 44, Height = 44, VerticalAlignment = VerticalAlignment.Top };
-        picture.RenderTransform = new ScaleTransform { ScaleX = 44.0 / 48, ScaleY = 44.0 / 48 };
-        var face = new Ellipse
-        {
-            Width = 44,
-            Height = 44,
-            Fill = Palette.Brush(Palette.Accent),
-            Stroke = ink,
-            StrokeThickness = 2,
-        };
-        Canvas.SetLeft(face, 2);
-        Canvas.SetTop(face, 2);
-        picture.Children.Add(face);
-        foreach (var x in new[] { 16.3, 31.7 })
-        {
-            var eye = new Ellipse { Width = 4.4, Height = 7.2, Fill = ink };
-            Canvas.SetLeft(eye, x - 2.2);
-            Canvas.SetTop(eye, 15.6);
-            picture.Children.Add(eye);
-        }
-        picture.Children.Add(new Path
-        {
-            Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), "M34.1,30.1 A12.5,12.5 0 0 1 13.9,30.1"),
-            Stroke = ink,
-            StrokeThickness = 2.9,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round,
-        });
+        var picture = new Grid { Width = 44, Height = 44, VerticalAlignment = VerticalAlignment.Top };
+        var square = Logo.Square(44);
+        square.Fill = Palette.Brush(Palette.Accent);
+        picture.Children.Add(square);
+        picture.Children.Add(Logo.Face(44, Palette.Brush(Palette.OnAccent)).Face);
         return picture;
     }
 

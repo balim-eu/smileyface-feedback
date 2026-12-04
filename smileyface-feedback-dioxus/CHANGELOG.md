@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- smileyface-feedback-web 0.6.0: the smiley is the logo of smileyface, a tap opens it on phones and tablets, and the screenshot is drawn at the size of the window, which long pages broke on iPhones and iPads.
+
 ## 0.5.0
 
 - smileyface-feedback-web 0.5.0: the colors of smileyface-dev, light or dark as the device is, the page's language, English, German or Turkish, and the intro in a line.

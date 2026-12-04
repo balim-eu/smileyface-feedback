@@ -6,7 +6,12 @@ namespace Smileyface.Feedback;
 /// </summary>
 public readonly record struct SmileyPlace(double X = 1, double Y = 1)
 {
-    public const double Diameter = 48;
+    /// <summary>The side of the smiley, the logo of smileyface.</summary>
+    public const double Side = 48;
+
+    [Obsolete("The smiley is the logo of smileyface, a square: Side.")]
+    public const double Diameter = Side;
+
     public const double Margin = 20;
 
     public SmileyPlace() : this(1, 1)
@@ -34,7 +39,7 @@ public readonly record struct SmileyPlace(double X = 1, double Y = 1)
     public const double ResetOffset = 22;
 
     /// <summary>How far the badge reaches beyond the smiley's right and bottom edges.</summary>
-    public const double ResetOverhang = ResetOffset + ResetSize / 2 - Diameter / 2;
+    public const double ResetOverhang = ResetOffset + ResetSize / 2 - Side / 2;
 
     /// <summary>The center of the badge that puts it back, at its bottom right on either side of the window.</summary>
     public (double X, double Y) ResetCenter(double width, double height)
@@ -54,7 +59,7 @@ public readonly record struct SmileyPlace(double X = 1, double Y = 1)
 
     private static (double Left, double Top, double Width, double Height) Room(double width, double height)
     {
-        const double inset = Margin + Diameter / 2;
+        const double inset = Margin + Side / 2;
         return (inset, inset, Math.Max(0, width - 2 * inset), Math.Max(0, height - 2 * inset));
     }
 }

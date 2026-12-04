@@ -2,11 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
+import 'package:smileyface_feedback/src/logo.dart';
 import 'package:smileyface_feedback/src/palette.dart';
 import 'package:smileyface_feedback/src/store.dart';
 import 'package:smileyface_feedback/src/texts.dart';
 
-/// The diameter of the smiley.
+/// The side of the smiley, the logo of smileyface.
 const _size = 48.0;
 
 /// How close the smiley comes to the edges of the window.
@@ -372,9 +373,9 @@ class _Label extends StatelessWidget {
   }
 }
 
-/// The yellow face with its eyes and smile, at [phase] of a round: a ring
-/// that pulses out of it, three sparkles that twinkle one after the other and
-/// a blink.
+/// The logo of smileyface at [phase] of a round: a square that pulses out of
+/// it, three sparkles that twinkle one after the other, and its open eye
+/// blinks.
 class _SmileyPainter extends CustomPainter {
   new({required this.phase, required this.palette, required this.lifted});
 
@@ -393,17 +394,16 @@ class _SmileyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2;
-    final ink = palette.onAccent;
+    final half = size.shortestSide / 2;
+    Rect around(double half) => Rect.fromCircle(center: center, radius: half);
 
     // The pulse.
     for (final start in [0.0, 0.12]) {
       final t = (phase - start) / 0.5;
       if (t <= 0 || t >= 1) continue;
       final eased = Curves.easeOutCubic.transform(t);
-      canvas.drawCircle(
-        center,
-        radius * (1 + 0.6 * eased),
+      canvas.drawRRect(
+        FeedbackLogo.square(around(half * (1 + 0.6 * eased))),
         Paint()
           ..color = palette.accent.withValues(alpha: 0.55 * (1 - t))
           ..style = PaintingStyle.stroke
@@ -411,55 +411,23 @@ class _SmileyPainter extends CustomPainter {
       );
     }
 
-    // The face.
-    final face = Path()
-      ..addOval(Rect.fromCircle(center: center, radius: radius));
+    // The square, and its face, the open eye closing for a moment.
+    final square = Path()..addRRect(FeedbackLogo.square(around(half)));
     canvas
-      ..drawShadow(face, const Color(0xFF000000), lifted ? 10 : 5, false)
-      ..drawCircle(center, radius, Paint()..color = palette.accent)
-      ..drawCircle(
-        center,
-        radius - 1,
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-
-    // The eyes, which close for a moment.
-    final open = 1 - 0.85 * _swell(0.78, 0.84);
-    for (final side in [-1, 1]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: center + Offset(side * radius * 0.32, -radius * 0.2),
-          width: radius * 0.18,
-          height: radius * 0.3 * open,
-        ),
-        Paint()..color = ink,
-      );
-    }
-
-    // The smile.
-    canvas.drawArc(
-      Rect.fromCircle(
-        center: center + Offset(0, -radius * 0.05),
-        radius: radius * 0.52,
-      ),
-      0.2 * pi,
-      0.6 * pi,
-      false,
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = radius * 0.12
-        ..strokeCap = StrokeCap.round,
+      ..drawShadow(square, const Color(0xFF000000), lifted ? 10 : 5, false)
+      ..drawPath(square, Paint()..color = palette.accent);
+    FeedbackLogo.paintFace(
+      canvas,
+      around(half),
+      ink: palette.onAccent,
+      open: 1 - 0.85 * _swell(0.78, 0.84),
     );
 
-    // The sparkles around it.
+    // The sparkles around it, off its corners.
     for (final (at, size, start) in [
-      (Offset(radius * 0.95, -radius * 0.95), radius * 0.36, 0.18),
-      (Offset(radius * 1.32, -radius * 0.25), radius * 0.22, 0.3),
-      (Offset(-radius * 1.05, -radius * 0.8), radius * 0.26, 0.42),
+      (Offset(half * 1.15, -half * 1.15), half * 0.36, 0.18),
+      (Offset(half * 1.4, -half * 0.25), half * 0.22, 0.3),
+      (Offset(-half * 1.2, -half * 0.95), half * 0.26, 0.42),
     ]) {
       final t = _swell(start, start + 0.22);
       if (t == 0) continue;

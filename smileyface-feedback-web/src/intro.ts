@@ -79,27 +79,23 @@ export class Intro {
 	}
 }
 
-/** The smiley as it is over the page, the picture of the intro. */
+/** The smiley as it is over the page, the picture of the intro: the logo of smileyface. */
 function smileyPicture(): SVGSVGElement {
 	const namespace = 'http://www.w3.org/2000/svg';
 	const svg = document.createElementNS(namespace, 'svg');
 	svg.setAttribute('class', 'intro-smiley');
-	svg.setAttribute('viewBox', '0 0 48 48');
+	svg.setAttribute('viewBox', '1 1 32 32');
 	svg.setAttribute('aria-hidden', 'true');
 	const shapes: [string, Record<string, string>][] = [
-		[
-			'circle',
-			{ cx: '24', cy: '24', r: '22', fill: '#FFC93C', stroke: '#141414', 'stroke-width': '2' }
-		],
-		['ellipse', { cx: '16.3', cy: '19.2', rx: '2.2', ry: '3.6', fill: '#141414' }],
-		['ellipse', { cx: '31.7', cy: '19.2', rx: '2.2', ry: '3.6', fill: '#141414' }],
+		['rect', { x: '1', y: '1', width: '32', height: '32', rx: '7.16', fill: '#FFC93C' }],
+		['circle', { cx: '12', cy: '14', r: '2', fill: '#141414' }],
 		[
 			'path',
 			{
-				d: 'M34.1 30.1A12.5 12.5 0 0 1 13.9 30.1',
+				d: 'M20 14.9C20.5 12.3 23.5 12.3 24 14.9M10.5 20.5C14 24.5 20 24.5 23.5 20.5',
 				fill: 'none',
 				stroke: '#141414',
-				'stroke-width': '2.9',
+				'stroke-width': '2.2',
 				'stroke-linecap': 'round'
 			}
 		]

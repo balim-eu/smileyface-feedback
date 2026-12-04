@@ -1,12 +1,13 @@
 # smileyface-feedback-web
 
 The feedback of testers for web pages, in TypeScript and the DOM, without a
-framework: a smiley is always over the page, pulsing and twinkling now and
-then. The tester drags it anywhere in the window; a click takes a screenshot of
-the window, which zooms into a dialog in its middle, to draw on beside the
-message, typed or dictated. Escape or a click beside it closes it, Cmd or Ctrl
-with Enter sends. It works in browsers on desktops and phones, in Electron,
-in the webviews of Tauri and Dioxus and in the pages of browser extensions.
+framework: a smiley, the logo of smileyface, is always over the page, pulsing
+and twinkling now and then. The tester drags it anywhere in the window; a click
+takes a screenshot of the window, which zooms into a dialog in its middle, to
+draw on beside the message, typed or dictated. Escape or a click beside it
+closes it, Cmd or Ctrl with Enter sends. It works in browsers on desktops and
+phones, in Electron, in the webviews of Tauri and Dioxus and in the pages of
+browser extensions.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
 says what the smiley does, "Click the smiley to share feedback with your team,
@@ -39,7 +40,7 @@ tag:
 
 ```json
 "dependencies": {
-	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.5.0"
+	"smileyface-feedback": "github:balim-eu/smileyface-feedback#0.6.0"
 }
 ```
 

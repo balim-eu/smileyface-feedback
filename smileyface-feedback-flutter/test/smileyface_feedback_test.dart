@@ -16,6 +16,7 @@ import 'package:smileyface_feedback/smileyface_feedback.dart';
 import 'package:smileyface_feedback/src/account.dart';
 import 'package:smileyface_feedback/src/controls.dart';
 import 'package:smileyface_feedback/src/dialog.dart';
+import 'package:smileyface_feedback/src/feedback.dart';
 import 'package:smileyface_feedback/src/intro.dart';
 import 'package:smileyface_feedback/src/page.dart';
 import 'package:smileyface_feedback/src/palette.dart';
@@ -894,6 +895,55 @@ void main() {
       expect(account.top, closeTo(shot.top, 1));
       expect(composer.bottom, closeTo(shot.bottom, 1));
     }, variant: desktops);
+
+    testWidgets('the screenshot keeps its shape over the message in a narrow '
+        'window', (tester) async {
+      tester.view
+        ..physicalSize = const Size(700, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final shakes = StreamController<void>();
+      addTearDown(shakes.close);
+      await _pumpApp(tester, shakes.stream);
+      await open(tester);
+      final shot = tester.getRect(find.byType(FeedbackScreenshot));
+      final composer = tester.getRect(find.byType(FeedbackComposer));
+      expect(shot.bottom, lessThan(composer.top));
+      expect(shot.width / shot.height, closeTo(700 / 900, 0.01));
+      expect(tester.takeException(), isNull);
+    }, variant: desktops);
+
+    testWidgets(
+      'in the browser of a phone or a tablet the smiley opens the '
+      'page, made for them',
+      (tester) async {
+        feedbackOnWeb = true;
+        addTearDown(() => feedbackOnWeb = false);
+        tester.view
+          ..physicalSize = const Size(390, 844)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final shakes = StreamController<void>();
+        addTearDown(shakes.close);
+        await _pumpApp(tester, shakes.stream);
+        await frames(tester);
+        expect(smiley(), findsOneWidget);
+
+        await open(tester);
+        expect(find.byType(FeedbackPage), findsOneWidget);
+        expect(find.byType(FeedbackDialog), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Cancel'));
+        await frames(tester);
+        expect(find.byType(FeedbackPage), findsNothing);
+        expect(smiley(), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
 
     testWidgets('the smiley is there without a store, after a moment, and '
         'no intro without one', (tester) async {

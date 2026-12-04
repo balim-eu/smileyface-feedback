@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:smileyface_feedback/src/controls.dart';
+import 'package:smileyface_feedback/src/logo.dart';
 import 'package:smileyface_feedback/src/palette.dart';
 
 /// The intro as the app opens, a dialog in the middle of the window over the
@@ -354,7 +355,11 @@ class _ShakingPhoneState extends State<_ShakingPhone>
     return Container(
       width: 44,
       height: 44,
-      decoration: BoxDecoration(color: palette.accent, shape: BoxShape.circle),
+      // The square of the logo.
+      decoration: BoxDecoration(
+        color: palette.accent,
+        borderRadius: BorderRadius.circular(44 * FeedbackLogo.corner),
+      ),
       child: AnimatedBuilder(
         animation: _shake,
         builder: (context, child) {
@@ -405,49 +410,18 @@ class _PhonePainter extends CustomPainter {
 }
 
 /// The smiley as it is over the app, the picture of the intro of desktops and
-/// the web.
+/// the web: the logo of smileyface.
 class _SmileyPicture extends CustomPainter {
   const new();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 48;
-    const ink = Color(0xFF141414);
-    canvas
-      ..drawCircle(
-        Offset(24 * s, 24 * s),
-        22 * s,
-        Paint()..color = const Color(0xFFFFC93C),
-      )
-      ..drawCircle(
-        Offset(24 * s, 24 * s),
-        22 * s,
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2 * s,
-      );
-    for (final x in [16.3, 31.7]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x * s, 19.2 * s),
-          width: 4.4 * s,
-          height: 7.2 * s,
-        ),
-        Paint()..color = ink,
-      );
-    }
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(24 * s, 22.8 * s), radius: 12.5 * s),
-      0.2 * pi,
-      0.6 * pi,
-      false,
-      Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.9 * s
-        ..strokeCap = StrokeCap.round,
+    final square = Offset.zero & size;
+    canvas.drawRRect(
+      FeedbackLogo.square(square),
+      Paint()..color = FeedbackLogo.yellow,
     );
+    FeedbackLogo.paintFace(canvas, square);
   }
 
   @override

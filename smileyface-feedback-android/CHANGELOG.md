@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- The phone of the intro is on the square of smileyface's logo, its corners rounded by 0.2237 of its side.
+
 ## 0.5.0
 
 - The colors of smileyface, as smileyface-dev's: light is ink #141414 on cream #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the yellow #FFC93C of the smiley in both; light or dark as the device is.

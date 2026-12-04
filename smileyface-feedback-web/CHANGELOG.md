@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The smiley is the logo of smileyface, as smileyface.dev and its app show it: the winking face on the yellow square, its corners rounded by 0.2237 of its side, which pulses as a square, its sparkles off its corners and its open eye blinking; the intro's picture too.
+- On phones and tablets a tap opens the feedback, also one that moves a few pixels as a finger does, which moved the smiley a bit instead; a long press neither selects nor calls up a menu. The message takes the focus once the tester taps it, its keyboard not over the screenshot.
+- The screenshot is drawn at the size of the window, never of the whole page: on a long page Safari on iPhones and iPads drew nothing or ran out of memory, and every image and gradient of the page kept the dialog waiting 0.1 seconds longer, now a few at most. What sticks to the window as the page scrolls, e.g. its header, is where it sticks.
+
 ## 0.5.0
 
 - The colors of smileyface, as smileyface-dev's: light is ink #141414 on cream #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the yellow #FFC93C of the smiley in both; light or dark as the device is, and the message field's focus as smileyface's fields have it.

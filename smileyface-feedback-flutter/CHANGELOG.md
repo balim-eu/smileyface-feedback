@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The smiley is the logo of smileyface, as smileyface.dev and its app show it: the winking face on the yellow square, its corners rounded by 0.2237 of its side, which pulses as a square, its sparkles off its corners and its open eye blinking; the intro's picture too. The phone of the intro of shaking is on the square too.
+- In the browser of a phone or a tablet the smiley opens the page of phones and tablets, made for their screens, their touch and their keyboards, rather than the dialog of desktops.
+- In a narrow window the screenshot over the message keeps its shape, which it lost to the width of the dialog.
+
 ## 0.5.0
 
 - The colors of smileyface, as smileyface-dev's: light is ink #141414 on cream #FBFAF6 with white cards and line #E4DFD2, dark #EDEDEF on ink #0A0A0B with cards #111113 and line #232326, the yellow #FFC93C of the smiley in both; light or dark as the device is, and the message field's focus as smileyface's fields have it.

@@ -1,11 +1,11 @@
 # SmileyfaceFeedbackMacOS
 
-The feedback of testers for macOS apps in SwiftUI, native: a smiley is always
-over the window, pulsing and twinkling now and then. The tester drags it
-anywhere in the window; a click zooms a screenshot of the window into a dialog
-in its middle, with the screenshot to draw on beside the message, typed or
-dictated. Escape or a click beside it closes it, ⌘-Return sends both to the
-feedback URL.
+The feedback of testers for macOS apps in SwiftUI, native: a smiley, the logo
+of smileyface, is always over the window, pulsing and twinkling now and then.
+The tester drags it anywhere in the window; a click zooms a screenshot of the
+window into a dialog in its middle, with the screenshot to draw on beside the
+message, typed or dictated. Escape or a click beside it closes it, ⌘-Return
+sends both to the feedback URL.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
 says what the smiley does, "Click the smiley to share feedback with your team,
@@ -35,7 +35,7 @@ The Swift package of the repository's root, its product
 packages:
   SmileyfaceFeedback:
     url: https://github.com/balim-eu/smileyface-feedback
-    from: 0.5.0
+    from: 0.6.0
 targets:
   Shop:
     dependencies:

@@ -280,6 +280,93 @@ describe('the dialog', () => {
 		expect(pixel(shot, 400 * scale, 200 * scale)).toEqual([0, 128, 0]);
 	});
 
+	test('shows what is positioned and moved where it is, on a scrolled page with a margin', async () => {
+		document.body.style.margin = '8px';
+		document.body.innerHTML =
+			'<div style="height: 400px; background: rgb(0, 0, 255)"></div>' +
+			'<div style="position: relative; height: 2000px; background: rgb(0, 128, 0)">' +
+			'<div style="position: absolute; top: 300px; left: 0; width: 100px; height: 50px; background: rgb(255, 255, 0)"></div>' +
+			'<div style="position: relative; top: 400px; translate: 400px 0; width: 100px; height: 50px; background: rgb(0, 255, 255)"></div>' +
+			'</div>' +
+			'<div style="position: absolute; top: 650px; left: 200px; width: 100px; height: 50px; background: rgb(255, 0, 255)"></div>';
+		window.scrollTo(0, 500);
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		const at = (x: number, y: number) => pixel(shot, x * scale, y * scale);
+		// In the green box, 408 down the document: the yellow one 300 down it, the cyan one 400 down and 400 right.
+		expect(at(20, 211)).toEqual([255, 255, 0]);
+		expect(at(20, 205)).toEqual([0, 128, 0]);
+		expect(at(450, 311)).toEqual([0, 255, 255]);
+		expect(at(450, 305)).toEqual([0, 128, 0]);
+		// In the document, 650 down it.
+		expect(at(250, 153)).toEqual([255, 0, 255]);
+		expect(at(250, 147)).toEqual([0, 128, 0]);
+	});
+
+	test('shows what sticks to the window where it sticks, and leaves the page as it was', async () => {
+		document.body.insertAdjacentHTML(
+			'afterbegin',
+			'<header style="position: sticky; top: 0; z-index: 1; height: 40px; background: rgb(255, 0, 0)"></header>'
+		);
+		window.scrollTo(0, 500);
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect(pixel(shot, 10, 20 * scale)).toEqual([255, 0, 0]);
+		expect(pixel(shot, 10, 100 * scale)).toEqual([0, 128, 0]);
+		const header = document.querySelector('header')!;
+		expect(header.getAttributeNames()).toEqual(['style']);
+		expect(header.getBoundingClientRect().top).toBe(0);
+	});
+
+	test('shows the window of a page longer than a browser draws in one picture', async () => {
+		// 230,400 high, a picture of 295 million pixels, more than a browser's canvas has: Chrome's and Safari's at most
+		// 268 million, an iPhone's Safari 16.7 million.
+		document.body.innerHTML =
+			'<div style="height: 228000px; background: rgb(0, 128, 0)"></div>' +
+			'<div style="height: 400px; background: rgb(255, 0, 0)"></div>' +
+			'<div style="height: 2000px; background: rgb(0, 0, 255)"></div>';
+		window.scrollTo(0, 227900);
+		attach();
+		await open();
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect([shot.width, shot.height]).toEqual([1280 * scale, 800 * scale]);
+		expect(pixel(shot, 10, 50 * scale)).toEqual([0, 128, 0]);
+		expect(pixel(shot, 10, 300 * scale)).toEqual([255, 0, 0]);
+		expect(pixel(shot, 10, 600 * scale)).toEqual([0, 0, 255]);
+	});
+
+	test('opens at once on a page of many images, with them in the screenshot', async () => {
+		const red = document.createElement('canvas');
+		red.width = red.height = 10;
+		const context = red.getContext('2d')!;
+		context.fillStyle = 'rgb(255, 0, 0)';
+		context.fillRect(0, 0, 10, 10);
+		// An image at the top, and hundreds of backgrounds, which Safari waited for one after the other.
+		document.body.insertAdjacentHTML(
+			'afterbegin',
+			`<img src="${red.toDataURL()}" alt="" style="display: block; width: 100px; height: 100px">`
+		);
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			'<div style="height: 4px; background-image: linear-gradient(rgb(0, 0, 0), rgb(9, 9, 9))"></div>'.repeat(
+				300
+			)
+		);
+		attach();
+		const started = performance.now();
+		await open();
+		expect(performance.now() - started).toBeLessThan(4000);
+		const shot = find<HTMLCanvasElement>('.shot');
+		const scale = Math.min(window.devicePixelRatio, 2);
+		expect(pixel(shot, 50 * scale, 50 * scale)).toEqual([255, 0, 0]);
+		expect(pixel(shot, 50 * scale, 300 * scale)).toEqual([0, 0, 255]);
+	});
+
 	test('takes the screenshot of the app when it has its own', async () => {
 		const canvas = document.createElement('canvas');
 		canvas.width = 200;
@@ -320,6 +407,24 @@ describe('the dialog', () => {
 		expect(find('.composer').getBoundingClientRect().top).toBeGreaterThan(narrow.bottom);
 		const card = find('.card').getBoundingClientRect();
 		expect(card.bottom).toBeLessThanOrEqual(900 - 32);
+	});
+
+	test('puts the focus in the message, on a touch screen only once it is tapped', async () => {
+		attach();
+		await open();
+		expect(root().activeElement).toBe(textarea());
+		await userEvent.click(page.elementLocator(find('.cancel')));
+		await expect.poll(() => dialog()).toBeNull();
+
+		// A phone's: its keyboard would cover the screenshot.
+		const matchMedia = window.matchMedia.bind(window);
+		vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+			query === '(hover: none) and (pointer: coarse)'
+				? ({ matches: true, media: query } as MediaQueryList)
+				: matchMedia(query)
+		);
+		await open();
+		expect(root().activeElement).not.toBe(textarea());
 	});
 
 	test('draws on the screenshot and takes the last line back with Undo', async () => {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -151,7 +150,11 @@ private fun ShakingPhone(palette: Palette, modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
         label = "phase",
     )
-    Box(modifier.size(44.dp).background(palette.accent, CircleShape), contentAlignment = Alignment.Center) {
+    // On the square of smileyface's logo, its corners 0.2237 of its side.
+    Box(
+        modifier.size(44.dp).background(palette.accent, RoundedCornerShape(44.dp * 0.2237f)),
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(
             Modifier
                 .size(16.dp, 24.dp)

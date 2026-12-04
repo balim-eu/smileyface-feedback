@@ -26,11 +26,14 @@ and what went wrong or that it listens at its foot.
   app, which shrinks from the screen into the feedback page. The tester draws
   on it, writes or dictates what should be different and sends both. Cancel
   or back zooms the screenshot back out into the app.
-- **Desktops and the web**, macOS, Windows, Linux and browsers: a smiley is
-  always over the app, pulsing and twinkling now and then. The tester drags
-  it anywhere in the window; a click takes the screenshot into a dialog in the
-  middle of the window, with the screenshot to draw on beside the message.
-  Escape or a click beside it closes it, Cmd or Ctrl with Enter sends.
+- **Desktops and the web**, macOS, Windows, Linux and browsers: a smiley, the
+  logo of smileyface, is always over the app, pulsing and twinkling now and
+  then. The tester drags it anywhere in the window; a click takes the
+  screenshot into a dialog in the middle of the window, with the screenshot
+  to draw on beside the message. Escape or a click beside it closes it, Cmd
+  or Ctrl with Enter sends. In the browser of a phone or a tablet a tap
+  takes it into the page of phones and tablets, made for their screens, their
+  touch and their keyboards.
 
 ## Use
 

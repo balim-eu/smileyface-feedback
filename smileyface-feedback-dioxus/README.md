@@ -4,10 +4,10 @@ The feedback of testers for Dioxus apps, on the web, the desktop, iOS and
 Android: the `SmileyfaceFeedback` component puts
 [smileyface-feedback-web](../smileyface-feedback-web) into the app's page,
 which is a page on every platform of Dioxus, in the browser or the system's
-webview. A smiley is always over the app, pulsing and twinkling now and then.
-The tester drags it anywhere in the window; a click takes a screenshot of the
-window, which zooms into a dialog in its middle, to draw on beside the
-message, typed or dictated.
+webview. A smiley, the logo of smileyface, is always over the app, pulsing and
+twinkling now and then. The tester drags it anywhere in the window; a click
+takes a screenshot of the window, which zooms into a dialog in its middle, to
+draw on beside the message, typed or dictated.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
 says what the smiley does, "Click the smiley to share feedback with your team,
@@ -29,7 +29,7 @@ smileyface-feedback-web that the crate brings into the page:
 
 ```toml
 [dependencies]
-smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.5.0" }
+smileyface-feedback-dioxus = { git = "https://github.com/balim-eu/smileyface-feedback", tag = "0.6.0" }
 ```
 
 Put it where it lives as long as the app, e.g. in the layout of the router,

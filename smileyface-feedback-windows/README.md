@@ -1,11 +1,11 @@
 # Smileyface.Feedback
 
-The feedback of testers for Windows apps in WinUI 3, native: a smiley is always
-over the window, pulsing and twinkling now and then. The tester drags it
-anywhere in the window; a click zooms a screenshot of the window into a dialog
-in its middle, with the screenshot to draw on beside the message, typed or
-dictated. Escape or a click beside it closes it, Ctrl+Enter sends both to the
-feedback URL.
+The feedback of testers for Windows apps in WinUI 3, native: a smiley, the logo
+of smileyface, is always over the window, pulsing and twinkling now and then.
+The tester drags it anywhere in the window; a click zooms a screenshot of the
+window into a dialog in its middle, with the screenshot to draw on beside the
+message, typed or dictated. Escape or a click beside it closes it, Ctrl+Enter
+sends both to the feedback URL.
 
 As the app opens, an intro in the middle of the window, over the dimmed app,
 says what the smiley does, "Click the smiley to share feedback with your team,
@@ -37,13 +37,13 @@ a language, English for any other.
 ## Use
 
 An app references `Smileyface.Feedback.csproj` from a clone of the repository
-at its tag, e.g. `git clone --depth 1 --branch 0.5.0
-https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.5.0`,
+at its tag, e.g. `git clone --depth 1 --branch 0.6.0
+https://github.com/balim-eu/smileyface-feedback .smileyface-feedback/0.6.0`,
 where testers use it, e.g. in development and staging:
 
 ```xml
 <ItemGroup Condition="'$(Stage)' != 'production'">
-  <ProjectReference Include="..\..\.smileyface-feedback\0.5.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
+  <ProjectReference Include="..\..\.smileyface-feedback\0.6.0\smileyface-feedback-windows\src\Smileyface.Feedback\Smileyface.Feedback.csproj" />
 </ItemGroup>
 ```
 

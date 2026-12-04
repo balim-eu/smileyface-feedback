@@ -1,7 +1,7 @@
 import { corner, isCorner, readPosition, writePosition, type Position } from './store';
 import type { SmileyfaceFeedbackTexts } from './texts';
 
-/** The diameter of the smiley. */
+/** The side of the smiley, a square with its corners rounded as iOS rounds an icon's. */
 const size = 48;
 
 /** How close the smiley comes to the edges of the window. */
@@ -13,8 +13,11 @@ const period = 4200;
 /** The canvas around the smiley, big enough for its pulse and sparkles. */
 const canvasSize = 96;
 
-/** How far the pointer goes before a press becomes a drag. */
-const slop = 3;
+/**
+ * How far the pointer goes before a press becomes a drag: a mouse's, and a finger's or a pen's, which moves further
+ * when it only taps.
+ */
+const slop = { mouse: 3, touch: 10 };
 
 /**
  * The diameter of the button that puts the smiley back into its corner, a badge at its bottom right, and how far its
@@ -49,8 +52,14 @@ export class Smiley {
 	private focused = false;
 	private dragging = false;
 	/** Where the pointer pressed the smiley, from its top left, until it is let go. */
-	private grab: { x: number; y: number; pointer: number; clientX: number; clientY: number } | null =
-		null;
+	private grab: {
+		x: number;
+		y: number;
+		pointer: number;
+		clientX: number;
+		clientY: number;
+		slop: number;
+	} | null = null;
 	/** Whether the press that ends now dragged, so its click opens nothing. */
 	private dragged = false;
 	private frame = 0;
@@ -201,7 +210,8 @@ export class Smiley {
 			y: event.clientY - this.button.offsetTop,
 			pointer: event.pointerId,
 			clientX: event.clientX,
-			clientY: event.clientY
+			clientY: event.clientY,
+			slop: event.pointerType === 'mouse' ? slop.mouse : slop.touch
 		};
 		this.dragged = false;
 		this.button.setPointerCapture(event.pointerId);
@@ -212,7 +222,7 @@ export class Smiley {
 		if (!grab || grab.pointer !== event.pointerId) return;
 		if (
 			!this.dragging &&
-			Math.abs(event.clientX - grab.clientX) + Math.abs(event.clientY - grab.clientY) <= slop
+			Math.abs(event.clientX - grab.clientX) + Math.abs(event.clientY - grab.clientY) <= grab.slop
 		) {
 			return;
 		}
@@ -274,7 +284,7 @@ export class Smiley {
 			context,
 			canvasSize / 2,
 			canvasSize / 2,
-			size / 2,
+			size,
 			phase,
 			this.hovered || this.focused || this.dragging
 		);
@@ -287,75 +297,99 @@ function swell(phase: number, start: number, end: number): number {
 }
 
 /**
- * The yellow face of [radius] at [x], [y] with its eyes and smile, at [phase] of a round: a ring that pulses out of
- * it, three sparkles that twinkle one after the other and a blink.
+ * The logo of smileyface, as smileyface-web and smileyface-app draw it, in its units: a square of 32 from 1 to 33, its
+ * corners rounded by 0.2237 of its side, the left eye open, the right one winking, the smile.
+ */
+const logo = {
+	corner: 0.2237,
+	eye: { x: 12, y: 14, radius: 2 },
+	wink: [20, 14.9, 20.5, 12.3, 23.5, 12.3, 24, 14.9],
+	smile: [10.5, 20.5, 14, 24.5, 20, 24.5, 23.5, 20.5],
+	stroke: 2.2
+} as const;
+
+/** A square of [half] its side around [x], [y], its corners rounded as the logo's. */
+function square(context: CanvasRenderingContext2D, x: number, y: number, half: number): void {
+	const radius = 2 * half * logo.corner;
+	context.beginPath();
+	context.moveTo(x - half + radius, y - half);
+	context.arcTo(x + half, y - half, x + half, y + half, radius);
+	context.arcTo(x + half, y + half, x - half, y + half, radius);
+	context.arcTo(x - half, y + half, x - half, y - half, radius);
+	context.arcTo(x - half, y - half, x + half, y - half, radius);
+	context.closePath();
+}
+
+/**
+ * The logo of [side] around [x], [y], at [phase] of a round: a square that pulses out of it, three sparkles that
+ * twinkle one after the other, and its open eye blinks.
  */
 function paintSmiley(
 	context: CanvasRenderingContext2D,
 	x: number,
 	y: number,
-	radius: number,
+	side: number,
 	phase: number,
 	lifted: boolean
 ): void {
+	const half = side / 2;
+
 	// The pulse.
 	for (const start of [0, 0.12]) {
 		const t = (phase - start) / 0.5;
 		if (t <= 0 || t >= 1) continue;
 		const eased = 1 - (1 - t) ** 3;
-		context.beginPath();
-		context.arc(x, y, radius * (1 + 0.6 * eased), 0, 2 * Math.PI);
+		square(context, x, y, half * (1 + 0.6 * eased));
 		context.strokeStyle = `rgb(255 201 60 / ${0.55 * (1 - t)})`;
 		context.lineWidth = 3 * (1 - t) + 0.5;
 		context.stroke();
 	}
 
-	// The face.
+	// The square.
 	context.save();
 	context.shadowColor = 'rgb(0 0 0 / 0.3)';
 	context.shadowBlur = lifted ? 14 : 8;
 	context.shadowOffsetY = lifted ? 4 : 2;
-	context.beginPath();
-	context.arc(x, y, radius, 0, 2 * Math.PI);
+	square(context, x, y, half);
 	context.fillStyle = accent;
 	context.fill();
 	context.restore();
-	context.beginPath();
-	context.arc(x, y, radius - 1, 0, 2 * Math.PI);
-	context.strokeStyle = onAccent;
-	context.lineWidth = 2;
-	context.stroke();
 
-	// The eyes, which close for a moment.
+	// The face, in the units of the logo.
+	const unit = side / 32;
+	const at = (u: number, v: number) =>
+		[x - half + (u - 1) * unit, y - half + (v - 1) * unit] as const;
+
+	// The open eye, which closes for a moment.
 	const open = 1 - 0.85 * swell(phase, 0.78, 0.84);
+	context.beginPath();
+	context.ellipse(
+		...at(logo.eye.x, logo.eye.y),
+		logo.eye.radius * unit,
+		logo.eye.radius * unit * open,
+		0,
+		0,
+		2 * Math.PI
+	);
 	context.fillStyle = onAccent;
-	for (const side of [-1, 1]) {
+	context.fill();
+
+	// The wink and the smile.
+	context.strokeStyle = onAccent;
+	context.lineWidth = logo.stroke * unit;
+	context.lineCap = 'round';
+	for (const [u0, v0, u1, v1, u2, v2, u3, v3] of [logo.wink, logo.smile]) {
 		context.beginPath();
-		context.ellipse(
-			x + side * radius * 0.32,
-			y - radius * 0.2,
-			radius * 0.09,
-			radius * 0.15 * open,
-			0,
-			0,
-			2 * Math.PI
-		);
-		context.fill();
+		context.moveTo(...at(u0, v0));
+		context.bezierCurveTo(...at(u1, v1), ...at(u2, v2), ...at(u3, v3));
+		context.stroke();
 	}
 
-	// The smile.
-	context.beginPath();
-	context.arc(x, y - radius * 0.05, radius * 0.52, 0.2 * Math.PI, 0.8 * Math.PI);
-	context.strokeStyle = onAccent;
-	context.lineWidth = radius * 0.12;
-	context.lineCap = 'round';
-	context.stroke();
-
-	// The sparkles around it.
+	// The sparkles around it, off its corners.
 	for (const [dx, dy, length, start] of [
-		[radius * 0.95, -radius * 0.95, radius * 0.36, 0.18],
-		[radius * 1.32, -radius * 0.25, radius * 0.22, 0.3],
-		[-radius * 1.05, -radius * 0.8, radius * 0.26, 0.42]
+		[half * 1.15, -half * 1.15, half * 0.36, 0.18],
+		[half * 1.4, -half * 0.25, half * 0.22, 0.3],
+		[-half * 1.2, -half * 0.95, half * 0.26, 0.42]
 	] as const) {
 		const t = swell(phase, start, start + 0.22);
 		if (t === 0) continue;

@@ -28,9 +28,9 @@ typedef SmileyfaceFeedbackUser = ({String? id, String? email});
 /// from the screen into the feedback page; on desktops and the web a smiley
 /// is always over the app, which the tester drags anywhere in the window, and
 /// a click on it takes the screenshot into a dialog in the middle of the
-/// window. The tester draws on the screenshot, writes or dictates what should
-/// be different and sends both to [url]. Cancel zooms the screenshot back out
-/// into the app.
+/// window, in the browser of a phone or a tablet into the page. The tester
+/// draws on the screenshot, writes or dictates what should be different and
+/// sends both to [url]. Cancel zooms the screenshot back out into the app.
 class SmileyfaceFeedback extends StatefulWidget {
   const new({
     required this.url,
@@ -216,7 +216,7 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback>
       enabled: widget.enableLogin,
       texts: texts,
     );
-    if (_desktop) {
+    if (_dialog) {
       await navigator.push(
         RawDialogRoute<void>(
           barrierColor: FeedbackPalette.of(navigator.context).barrier,
@@ -356,18 +356,26 @@ class _SmileyfaceFeedbackState extends State<SmileyfaceFeedback>
   }
 }
 
-/// Whether the app runs on a desktop or the web, which have the smiley and
-/// the dialog, rather than on a phone or a tablet, which are shaken.
-bool get _desktop =>
-    kIsWeb ||
-    switch (defaultTargetPlatform) {
-      TargetPlatform.android ||
-      TargetPlatform.iOS ||
-      TargetPlatform.fuchsia => false,
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => true,
-    };
+/// Whether the app runs in a browser: kIsWeb, which tests set to try the web
+/// on a phone.
+@visibleForTesting
+bool feedbackOnWeb = kIsWeb;
+
+/// Whether the app runs on a desktop or the web, which have the smiley,
+/// rather than on a phone or a tablet, which are shaken.
+bool get _desktop => feedbackOnWeb || _dialog;
+
+/// Whether the feedback is the dialog of desktops, also in their browsers,
+/// rather than the page of phones and tablets, also in theirs, which is made
+/// for their screens, their touch and their keyboards.
+bool get _dialog => switch (defaultTargetPlatform) {
+  TargetPlatform.android ||
+  TargetPlatform.iOS ||
+  TargetPlatform.fuchsia => false,
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => true,
+};
 
 /// Shakes of the device, at most one a second, on phones and tablets.
 Stream<void> _shakes() {

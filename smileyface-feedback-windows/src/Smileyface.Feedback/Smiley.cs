@@ -14,31 +14,36 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 namespace Smileyface.Feedback;
 
 /// <summary>
-/// The yellow face with its eyes and smile, and around it a ring that pulses out of it, three sparkles that twinkle
-/// one after the other and a blink, a round every 4.2 seconds. The tester drags it, and a click opens the feedback.
+/// The logo of smileyface, and around it a square that pulses out of it, three sparkles that twinkle one after the
+/// other, and its open eye blinks, a round every 4.2 seconds. The tester drags it, and a click opens the feedback.
 /// </summary>
 internal sealed partial class Smiley : Grid
 {
-    private const double Radius = SmileyPlace.Diameter / 2;
+    private const double Half = SmileyPlace.Side / 2;
+
+    /// <summary>How far the pointer goes before a press becomes a drag: a mouse's, and a finger's or a pen's.</summary>
+    private const double MouseSlop = 3;
+    private const double TouchSlop = 10;
+
     private static readonly TimeSpan _round = TimeSpan.FromSeconds(4.2);
 
-    private readonly Ellipse _ring = new() { Width = SmileyPlace.Diameter, Height = SmileyPlace.Diameter };
-    private readonly ScaleTransform _ringScale = new() { CenterX = Radius, CenterY = Radius };
-    private readonly Ellipse _shadow = new() { Width = SmileyPlace.Diameter, Height = SmileyPlace.Diameter };
-    private readonly Ellipse _face = new() { Width = SmileyPlace.Diameter, Height = SmileyPlace.Diameter };
-    private readonly List<ScaleTransform> _eyes = [];
-    private readonly Path _smile = new();
+    private readonly Rectangle _ring = Logo.Square(SmileyPlace.Side);
+    private readonly ScaleTransform _ringScale = new() { CenterX = Half, CenterY = Half };
+    private readonly Rectangle _shadow = Logo.Square(SmileyPlace.Side);
+    private readonly Rectangle _face = Logo.Square(SmileyPlace.Side);
+    private readonly ScaleTransform _blink;
     private readonly (Path Path, CompositeTransform Transform, double X, double Y, double Length, double Start)[] _sparkles;
-    private readonly ScaleTransform _lift = new() { CenterX = Radius, CenterY = Radius };
+    private readonly ScaleTransform _lift = new() { CenterX = Half, CenterY = Half };
     private readonly DispatcherQueueTimer _timer;
     private readonly DateTime _start = DateTime.UtcNow;
     private Point? _pressed;
+    private double _slop = MouseSlop;
     private bool _dragging;
 
     public Smiley(SmileyfaceFeedbackTexts texts)
     {
-        Width = SmileyPlace.Diameter;
-        Height = SmileyPlace.Diameter;
+        Width = SmileyPlace.Side;
+        Height = SmileyPlace.Side;
         IsTabStop = true;
         UseSystemFocusVisuals = true;
         RenderTransform = _lift;
@@ -53,49 +58,22 @@ internal sealed partial class Smiley : Grid
         _shadow.RenderTransform = new TranslateTransform { Y = 2 };
         _shadow.IsHitTestVisible = false;
         _face.Fill = Palette.Brush(Palette.Accent);
-        _face.Stroke = Palette.Brush(Palette.OnAccent);
-        _face.StrokeThickness = 2;
         Children.Add(_ring);
         Children.Add(_shadow);
         Children.Add(_face);
+        var (face, blink) = Logo.Face(SmileyPlace.Side, Palette.Brush(Palette.OnAccent));
+        _blink = blink;
+        Children.Add(face);
 
-        var features = new Canvas { IsHitTestVisible = false };
-        foreach (var side in new[] { -1, 1 })
-        {
-            var blink = new ScaleTransform { CenterY = Radius * 0.15 };
-            _eyes.Add(blink);
-            var eye = new Ellipse
-            {
-                Width = Radius * 0.18,
-                Height = Radius * 0.3,
-                Fill = Palette.Brush(Palette.OnAccent),
-                RenderTransform = blink,
-            };
-            Canvas.SetLeft(eye, Radius + side * Radius * 0.32 - Radius * 0.09);
-            Canvas.SetTop(eye, Radius * 0.65);
-            features.Children.Add(eye);
-        }
-        var smile = new PathFigure { StartPoint = Point(0.2 * Math.PI) };
-        smile.Segments.Add(new ArcSegment
-        {
-            Point = Point(0.8 * Math.PI),
-            Size = new Size(Radius * 0.52, Radius * 0.52),
-            SweepDirection = SweepDirection.Clockwise,
-        });
-        _smile.Data = new PathGeometry { Figures = { smile } };
-        _smile.Stroke = Palette.Brush(Palette.OnAccent);
-        _smile.StrokeThickness = Radius * 0.12;
-        _smile.StrokeStartLineCap = PenLineCap.Round;
-        _smile.StrokeEndLineCap = PenLineCap.Round;
-        features.Children.Add(_smile);
-        Children.Add(features);
-
+        // The sparkles, off its corners.
+        var sparkles = new Canvas { IsHitTestVisible = false };
         _sparkles =
         [
-            Sparkle(features, Radius * 0.95, -Radius * 0.95, Radius * 0.36, 0.18),
-            Sparkle(features, Radius * 1.32, -Radius * 0.25, Radius * 0.22, 0.3),
-            Sparkle(features, -Radius * 1.05, -Radius * 0.8, Radius * 0.26, 0.42),
+            Sparkle(sparkles, Half * 1.15, -Half * 1.15, Half * 0.36, 0.18),
+            Sparkle(sparkles, Half * 1.4, -Half * 0.25, Half * 0.22, 0.3),
+            Sparkle(sparkles, -Half * 1.2, -Half * 0.95, Half * 0.26, 0.42),
         ];
+        Children.Add(sparkles);
 
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(33);
@@ -143,9 +121,6 @@ internal sealed partial class Smiley : Grid
     /// <summary>The window, which the smiley moves in.</summary>
     public UIElement? Window { get; set; }
 
-    private static Point Point(double angle) =>
-        new(Radius + Math.Cos(angle) * Radius * 0.52, Radius * 0.95 + Math.Sin(angle) * Radius * 0.52);
-
     private static (Path, CompositeTransform, double, double, double, double) Sparkle(
         Canvas canvas, double x, double y, double length, double start)
     {
@@ -170,8 +145,8 @@ internal sealed partial class Smiley : Grid
             RenderTransform = transform,
             Opacity = 0,
         };
-        Canvas.SetLeft(path, Radius + x);
-        Canvas.SetTop(path, Radius + y);
+        Canvas.SetLeft(path, Half + x);
+        Canvas.SetTop(path, Half + y);
         canvas.Children.Add(path);
         return (path, transform, x, y, length, start);
     }
@@ -195,10 +170,7 @@ internal sealed partial class Smiley : Grid
         {
             _ring.Opacity = 0;
         }
-        foreach (var eye in _eyes)
-        {
-            eye.ScaleY = 1 - 0.85 * Swell(phase, 0.78, 0.84);
-        }
+        _blink.ScaleY = 1 - 0.85 * Swell(phase, 0.78, 0.84);
         foreach (var (path, transform, _, _, length, start) in _sparkles)
         {
             var swell = Swell(phase, start, start + 0.22);
@@ -217,6 +189,7 @@ internal sealed partial class Smiley : Grid
             return;
         }
         _pressed = e.GetCurrentPoint(this).Position;
+        _slop = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse ? MouseSlop : TouchSlop;
         _dragging = false;
         CapturePointer(e.Pointer);
         e.Handled = true;
@@ -229,7 +202,7 @@ internal sealed partial class Smiley : Grid
             return;
         }
         var here = e.GetCurrentPoint(this).Position;
-        if (!_dragging && Math.Abs(here.X - grab.X) + Math.Abs(here.Y - grab.Y) > 3)
+        if (!_dragging && Math.Abs(here.X - grab.X) + Math.Abs(here.Y - grab.Y) > _slop)
         {
             _dragging = true;
             Lift(1.12);
@@ -238,7 +211,7 @@ internal sealed partial class Smiley : Grid
         if (_dragging)
         {
             var at = e.GetCurrentPoint(Window).Position;
-            Moved?.Invoke(new Point(at.X - grab.X + Radius, at.Y - grab.Y + Radius));
+            Moved?.Invoke(new Point(at.X - grab.X + Half, at.Y - grab.Y + Half));
         }
         e.Handled = true;
     }

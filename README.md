@@ -32,7 +32,9 @@ app starts, on the web once a session of the tab, until the tester ticks it;
 the option `intro` of each package leaves it out. Where the tester drags the
 smiley stays for the next time; away from its corner, a badge at its bottom
 right puts it back. An empty feedback URL keeps the feedback there all the
-same, and sending it fails.
+same, and sending it fails. The smiley is the logo of smileyface, as
+smileyface.dev and its app show it: the winking face on the yellow square,
+its corners rounded by 0.2237 of its side.
 
 It speaks the language of the app: English, German and Turkish are built in,
 picked by the language the app's UI shows, else the device's, else English.

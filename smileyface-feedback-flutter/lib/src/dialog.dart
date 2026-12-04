@@ -225,7 +225,13 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        Flexible(child: screenshot),
+                                        // As wide as its height leaves it.
+                                        Flexible(
+                                          child: Center(
+                                            heightFactor: 1,
+                                            child: screenshot,
+                                          ),
+                                        ),
                                         const SizedBox(height: _toolsGap),
                                         Center(child: tools),
                                         const SizedBox(height: 14),

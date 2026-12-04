@@ -5,7 +5,8 @@ import SwiftUI
 /// room it has inside the margins, so it stays in its corner when the window
 /// changes size.
 struct SmileyPlace: Equatable {
-    static let diameter: CGFloat = 48
+    /// The side of the smiley, the logo of smileyface.
+    static let side: CGFloat = 48
     static let margin: CGFloat = 20
 
     /// The bottom right corner, where the smiley starts.
@@ -19,7 +20,7 @@ struct SmileyPlace: Equatable {
 
     /// The room of the smiley's center in a window of [size].
     static func room(in size: CGSize) -> CGRect {
-        let inset = margin + diameter / 2
+        let inset = margin + side / 2
         return CGRect(
             x: inset, y: inset, width: max(0, size.width - 2 * inset),
             height: max(0, size.height - 2 * inset))
@@ -37,7 +38,7 @@ struct SmileyPlace: Equatable {
     static let resetOffset: CGFloat = 22
 
     /// How far the badge reaches beyond the smiley's right and bottom edges.
-    static let resetOverhang = resetOffset + resetSize / 2 - diameter / 2
+    static let resetOverhang = resetOffset + resetSize / 2 - side / 2
 
     /// The center of the badge that puts it back, at its bottom right on
     /// either side of the window.
@@ -111,14 +112,14 @@ struct SmileyLayer: View {
                     .fixedSize()
                     .offset(
                         x: onRight
-                            ? -(SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + labelGap)
-                            : SmileyFace.canvas / 2 + SmileyPlace.diameter / 2 + labelGap
+                            ? -(SmileyFace.canvas / 2 + SmileyPlace.side / 2 + labelGap)
+                            : SmileyFace.canvas / 2 + SmileyPlace.side / 2 + labelGap
                     )
                     .opacity(hovered && !dragging ? 1 : 0)
                     .animation(.easeOut(duration: 0.15), value: hovered && !dragging)
                     .allowsHitTesting(false)
             }
-            .contentShape(Circle().inset(by: (SmileyFace.canvas - SmileyPlace.diameter) / 2))
+            .contentShape(Rectangle().inset(by: (SmileyFace.canvas - SmileyPlace.side) / 2))
             .onHover { hovered = $0 }
             .pointerStyle(dragging ? .grabActive : .link)
             .gesture(
@@ -154,9 +155,9 @@ struct SmileyLayer: View {
     static let space = "smileyface-feedback"
 }
 
-/// The yellow face with its eyes and smile, and around it a ring that pulses
-/// out of it, three sparkles that twinkle one after the other and a blink, a
-/// round every 4.2 seconds.
+/// The logo of smileyface, and around it a square that pulses out of it,
+/// three sparkles that twinkle one after the other, and its open eye blinks,
+/// a round every 4.2 seconds.
 struct SmileyFace: View {
     /// The side of the canvas, which has room for the pulse and the sparkles.
     static let canvas: CGFloat = 96
@@ -182,14 +183,12 @@ struct SmileyFace: View {
         in context: inout GraphicsContext, size: CGSize, phase: Double, palette: Palette, lifted: Bool
     ) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        let radius = SmileyPlace.diameter / 2
+        let half = SmileyPlace.side / 2
         func swell(_ start: Double, _ end: Double) -> Double {
             phase < start || phase > end ? 0 : sin((phase - start) / (end - start) * .pi)
         }
-        func circle(_ radius: CGFloat, at point: CGPoint = center) -> Path {
-            Path(
-                ellipseIn: CGRect(
-                    x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
+        func around(_ half: CGFloat) -> CGRect {
+            CGRect(x: center.x - half, y: center.y - half, width: half * 2, height: half * 2)
         }
 
         // The pulse.
@@ -198,43 +197,22 @@ struct SmileyFace: View {
             guard t > 0, t < 1 else { continue }
             let eased = 1 - pow(1 - t, 3)
             context.stroke(
-                circle(radius * (1 + 0.6 * eased)), with: .color(palette.accent.opacity(0.55 * (1 - t))),
-                lineWidth: 3 * (1 - t) + 0.5)
+                Logo.square(around(half * (1 + 0.6 * eased))),
+                with: .color(palette.accent.opacity(0.55 * (1 - t))), lineWidth: 3 * (1 - t) + 0.5)
         }
 
-        // The face.
+        // The square, and its face, the open eye closing for a moment.
         var shadowed = context
         shadowed.addFilter(
             .shadow(color: .black.opacity(lifted ? 0.3 : 0.22), radius: lifted ? 8 : 4, y: lifted ? 4 : 2))
-        shadowed.fill(circle(radius), with: .color(palette.accent))
-        context.stroke(circle(radius - 1), with: .color(palette.onAccent), lineWidth: 2)
+        shadowed.fill(Logo.square(around(half)), with: .color(palette.accent))
+        Logo.drawFace(in: &context, rect: around(half), ink: palette.onAccent, open: 1 - 0.85 * swell(0.78, 0.84))
 
-        // The eyes, which close for a moment.
-        let open = 1 - 0.85 * swell(0.78, 0.84)
-        for side in [-1.0, 1.0] {
-            let eye = CGPoint(x: center.x + side * radius * 0.32, y: center.y - radius * 0.2)
-            context.fill(
-                Path(
-                    ellipseIn: CGRect(
-                        x: eye.x - radius * 0.09, y: eye.y - radius * 0.15 * open, width: radius * 0.18,
-                        height: radius * 0.3 * open)),
-                with: .color(palette.onAccent))
-        }
-
-        // The smile.
-        var smile = Path()
-        smile.addArc(
-            center: CGPoint(x: center.x, y: center.y - radius * 0.05), radius: radius * 0.52,
-            startAngle: .radians(0.2 * .pi), endAngle: .radians(0.8 * .pi), clockwise: false)
-        context.stroke(
-            smile, with: .color(palette.onAccent),
-            style: StrokeStyle(lineWidth: radius * 0.12, lineCap: .round))
-
-        // The sparkles around it.
+        // The sparkles around it, off its corners.
         for (offset, length, start) in [
-            (CGPoint(x: radius * 0.95, y: -radius * 0.95), radius * 0.36, 0.18),
-            (CGPoint(x: radius * 1.32, y: -radius * 0.25), radius * 0.22, 0.3),
-            (CGPoint(x: -radius * 1.05, y: -radius * 0.8), radius * 0.26, 0.42),
+            (CGPoint(x: half * 1.15, y: -half * 1.15), half * 0.36, 0.18),
+            (CGPoint(x: half * 1.4, y: -half * 0.25), half * 0.22, 0.3),
+            (CGPoint(x: -half * 1.2, y: -half * 0.95), half * 0.26, 0.42),
         ] {
             let t = swell(start, start + 0.22)
             guard t > 0 else { continue }
@@ -258,6 +236,42 @@ struct SmileyFace: View {
         for index in 1...4 { path.addQuadCurve(to: tip(index), control: point) }
         path.closeSubpath()
         return path
+    }
+}
+/// The logo of smileyface, as smileyface-web and smileyface-app draw it: the
+/// winking face on a yellow square, its corners rounded by 0.2237 of its
+/// side, continuous as macOS rounds an icon's. Its face is in the logo's
+/// units, a square of 32 from 1 to 33: the left eye open, the right one
+/// winking, the smile.
+enum Logo {
+    static let corner: CGFloat = 0.2237
+    static let yellow = Color(hex: 0xFFC93C)
+    static let ink = Color(hex: 0x141414)
+
+    /// The square of the logo that fills [rect].
+    static func square(_ rect: CGRect) -> Path {
+        Path(roundedRect: rect, cornerRadius: rect.width * corner, style: .continuous)
+    }
+
+    /// The face on the square of [rect] in [ink]: its left eye open by
+    /// [open], from 0, closed, to 1, the wink and the smile.
+    static func drawFace(in context: inout GraphicsContext, rect: CGRect, ink: Color = ink, open: CGFloat = 1) {
+        let unit = rect.width / 32
+        func at(_ u: CGFloat, _ v: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + (u - 1) * unit, y: rect.minY + (v - 1) * unit)
+        }
+        let eye = at(12, 14)
+        context.fill(
+            Path(
+                ellipseIn: CGRect(
+                    x: eye.x - 2 * unit, y: eye.y - 2 * unit * open, width: 4 * unit, height: 4 * unit * open)),
+            with: .color(ink))
+        var strokes = Path()
+        strokes.move(to: at(20, 14.9))
+        strokes.addCurve(to: at(24, 14.9), control1: at(20.5, 12.3), control2: at(23.5, 12.3))
+        strokes.move(to: at(10.5, 20.5))
+        strokes.addCurve(to: at(23.5, 20.5), control1: at(14, 24.5), control2: at(20, 24.5))
+        context.stroke(strokes, with: .color(ink), style: StrokeStyle(lineWidth: 2.2 * unit, lineCap: .round))
     }
 }
 #endif
